@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.christophmloeffler_bit.twa",
+      "sha256_cert_fingerprints": [
+        "80:DE:E9:56:56:99:42:4F:EB:E1:92:CC:66:80:18:5D:3B:CE:33:C4:6E:92:8E:AE:F1:66:43:5A:ED:B0:04:20"
+      ]
+    }
+  }
+]
