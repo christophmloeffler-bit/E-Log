@@ -396,6 +396,16 @@ body{
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
 .toast.warn{background:var(--warn);color:#3b2a00;}   /* gelb: Eintrag gilt NICHT für heute */
 .footnote{font-size:11.5px;color:var(--ink-muted);text-align:center;padding:18px 12px 4px;line-height:1.5;}
+.ai-model-row{margin-bottom:8px;}
+.ai-model-line{display:flex;gap:6px;align-items:center;}
+.ai-model-line input{flex:1;min-width:0;}
+.ai-dot{flex:0 0 14px;width:14px;height:14px;border-radius:50%;background:var(--line);border:1.5px solid rgba(0,0,0,0.12);}
+.ai-dot.ok{background:var(--good);border-color:var(--good);}
+.ai-dot.warn{background:var(--warn);border-color:var(--warn);}
+.ai-dot.bad{background:var(--bad);border-color:var(--bad);}
+.ai-mini{flex:0 0 34px;height:38px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:14px;cursor:pointer;color:var(--ink);padding:0;}
+.ai-mini:disabled{opacity:0.35;cursor:default;}
+.ai-note{font-size:11.5px;line-height:1.4;color:var(--ink-muted);margin:3px 0 0 20px;word-break:break-word;}
 .link-btn{background:none;border:none;color:var(--primary);font-weight:600;font-size:13px;cursor:pointer;padding:0;}
 
 /* Bericht / Export */
@@ -466,7 +476,12 @@ body{
         </select>
       </div>
       <div class="field"><label for="ai_key" id="ai_key_label">API-Schlüssel</label><input id="ai_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <div class="field"><label for="ai_model">Modell</label><input id="ai_model" list="ai_model_list" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="ai_model_list"></datalist></div>
+      <div class="field"><label>Modelle (Reihenfolge = Priorität)</label>
+        <div id="ai_models_box"></div>
+        <datalist id="ai_model_list"></datalist>
+        <button class="link-btn" style="margin-top:2px;" onclick="addAiModel()">＋ Weiteres Modell als Ausweichlösung</button>
+        <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-top:8px;">Das oberste Modell wird zuerst benutzt. Antwortet es nicht, versucht die App automatisch das nächste. Punkte: <span style="color:var(--good);font-weight:700;">grün</span> = hat zuletzt funktioniert, <span style="color:#b8860b;font-weight:700;">gelb</span> = vorübergehend gestört (z. B. Limit erreicht, leere Antwort), <span style="color:var(--bad);font-weight:700;">rot</span> = Fehler (z. B. Modell nicht gefunden), grau = noch nicht benutzt.</div>
+      </div>
       <div id="ai_help" style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-bottom:10px;"></div>
       <div id="ai_models_row" style="display:none;margin-bottom:10px;"><button class="link-btn" onclick="loadOpenRouterModels()">Bildfähige Modelle von OpenRouter laden</button></div>
       <div style="display:flex;gap:8px;">
@@ -2477,7 +2492,8 @@ const OPENROUTER_MODEL_SUGGESTIONS = ['anthropic/claude-sonnet-5.5', 'anthropic/
 function aiAvailable(){
   if(!isStandalone()) return true;   // Claude-Umgebung: eingebaute Verbindung
   const s = AI_SETTINGS;
-  return s.provider === 'openrouter' ? !!(s.openrouterKey && s.openrouterModel) : !!(s.anthropicKey && s.anthropicModel);
+  const pv = s.provider === 'openrouter' ? 'openrouter' : 'anthropic';
+  return !!((pv === 'openrouter' ? s.openrouterKey : s.anthropicKey) && aiModelsFor(pv).length);
 }
 function friendlyAiError(status, msg){
   if(status === 401) return 'Der Schlüssel wurde nicht akzeptiert (401).';
@@ -2491,7 +2507,7 @@ function friendlyAiError(status, msg){
 async function aiRequest(url, init, label){
   let res;
   try{ res = await fetch(url, init); }
-  catch(e){ throw new Error(label + ': Keine Verbindung möglich (Netzwerk oder Browser-Sperre).'); }
+  catch(e){ const er = new Error(label + ': Keine Verbindung möglich (Netzwerk oder Browser-Sperre).'); er.network = true; throw er; }
   let data = null;
   try{ data = await res.json(); }catch(e){}
   if(!res.ok){
@@ -2550,12 +2566,37 @@ async function aiComplete({ system, parts, maxTokens }){
     }, 'Claude');
     return anthropicText(data);
   }
-  if(s.provider === 'openrouter'){
-    if(!s.openrouterKey || !s.openrouterModel) throw new Error(AI_SETUP_HINT);
+  const provider = s.provider === 'openrouter' ? 'openrouter' : 'anthropic';
+  const key = provider === 'openrouter' ? s.openrouterKey : s.anthropicKey;
+  const models = aiModelsFor(provider);
+  if(!key || !models.length) throw new Error(AI_SETUP_HINT);
+  const errors = [];
+  for(let i = 0; i < models.length; i++){
+    const m = models[i];
+    try{
+      const out = await aiCallOne(provider, m, { system, parts, maxTokens });
+      recordModelStatus(provider, m, 'ok', '');
+      if(errors.length) showToast('Ausweichmodell verwendet: ' + m, 4500);
+      return out;
+    }catch(e){
+      recordModelStatus(provider, m, classifyAiError(e), e && e.message);
+      errors.push({ m, e });
+      if(e && (e.status === 401 || e.network)) break;   // betrifft alle Modelle gleichermaßen
+    }
+  }
+  if(errors.length === 1) throw errors[0].e;
+  throw new Error((provider === 'openrouter' ? 'OpenRouter' : 'Anthropic') + ': Kein Modell hat geantwortet. ' +
+    errors.map(x => x.m + ' → ' + String(x.e && x.e.message || 'Fehler').replace(/^(OpenRouter|Anthropic):\s*/, '')).join(' | '));
+}
+// Genau ein Modell ansprechen (ohne Ausweichen)
+async function aiCallOne(provider, model, { system, parts, maxTokens }){
+  if(typeof parts === 'string') parts = [{ type:'text', text:parts }];
+  const s = AI_SETTINGS;
+  if(provider === 'openrouter'){
     // Denk-Modelle zählen ihre „Gedanken“ zum Token-Limit. Deshalb mehr Spielraum und kurzes Nachdenken anfordern.
     const send = async (withReasoning) => {
       const body = {
-        model: s.openrouterModel,
+        model,
         max_tokens: maxTokens + 1500,
         messages: [ { role:'system', content:system }, { role:'user', content:openrouterContent(parts) } ]
       };
@@ -2575,16 +2616,81 @@ async function aiComplete({ system, parts, maxTokens }){
     }
     return openrouterText(data);
   }
-  if(!s.anthropicKey || !s.anthropicModel) throw new Error(AI_SETUP_HINT);
   const data = await aiRequest('https://api.anthropic.com/v1/messages', {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'x-api-key':s.anthropicKey, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
-    body: JSON.stringify({ model:s.anthropicModel, max_tokens:maxTokens, system, messages:[{ role:'user', content:anthropicContent(parts) }] })
+    body: JSON.stringify({ model, max_tokens:maxTokens, system, messages:[{ role:'user', content:anthropicContent(parts) }] })
   }, 'Anthropic');
   const out = anthropicText(data);
   if(!out) throw new Error('Anthropic: Leere Antwort.');
   return out;
 }
+
+/* ---------- Modell-Liste und Statuspunkte ---------- */
+function aiModelsFor(provider, st){
+  const s = st || AI_SETTINGS;
+  const arr = s[provider + 'Models'];
+  let list = (Array.isArray(arr) ? arr : []).map(x => String(x || '').trim()).filter(Boolean);
+  if(!list.length){ const one = String(s[provider + 'Model'] || '').trim(); if(one) list = [one]; }
+  return [...new Set(list)];
+}
+// rot = dauerhafter Fehler (Modell/Schlüssel/Guthaben), gelb = vermutlich vorübergehend (Limit, Server, leere Antwort, Netz)
+function classifyAiError(e){
+  const st = e && e.status;
+  if(e && e.network) return 'warn';
+  if(!st || st === 429 || st >= 500) return 'warn';
+  return 'bad';
+}
+function recordModelStatus(provider, model, state, msg){
+  if(!AI_SETTINGS.modelStatus || typeof AI_SETTINGS.modelStatus !== 'object') AI_SETTINGS.modelStatus = {};
+  AI_SETTINGS.modelStatus[provider + '|' + model] = { s:state, t:Date.now(), m:String(msg || '').slice(0, 200) };
+  try{ persistAiSettings(); }catch(e){}
+  try{ refreshAiDots(); }catch(e){}
+}
+let AI_FORM_MODELS = [''];
+function syncAiFormModels(){
+  const ins = document.querySelectorAll('#ai_models_box .ai-model-input');
+  if(ins.length) AI_FORM_MODELS = Array.from(ins).map(i => i.value);
+}
+function renderAiModelRows(){
+  const box = document.getElementById('ai_models_box');
+  if(!box) return;
+  if(!AI_FORM_MODELS.length) AI_FORM_MODELS = [''];
+  const or = document.getElementById('ai_provider').value === 'openrouter';
+  box.innerHTML = AI_FORM_MODELS.map((m, i) => `<div class="ai-model-row">
+    <div class="ai-model-line">
+      <span class="ai-dot" id="ai_dot_${i}"></span>
+      <input class="ai-model-input" list="ai_model_list" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(m)}" placeholder="${or ? 'z. B. anthropic/claude-sonnet-5.5' : 'z. B. claude-sonnet-5-5'}" oninput="refreshAiDots()">
+      <button class="ai-mini" title="Weiter nach oben" ${i === 0 ? 'disabled' : ''} onclick="moveAiModelUp(${i})">▲</button>
+      <button class="ai-mini" title="Entfernen" onclick="removeAiModel(${i})">✕</button>
+    </div>
+    <div class="ai-note" id="ai_note_${i}"></div>
+  </div>`).join('');
+  refreshAiDots();
+}
+function refreshAiDots(){
+  const provider = document.getElementById('ai_provider') && document.getElementById('ai_provider').value === 'openrouter' ? 'openrouter' : 'anthropic';
+  const ins = document.querySelectorAll('#ai_models_box .ai-model-input');
+  ins.forEach((inp, i) => {
+    const dot = document.getElementById('ai_dot_' + i), note = document.getElementById('ai_note_' + i);
+    if(!dot || !note) return;
+    const m = inp.value.trim();
+    const st = m && AI_SETTINGS.modelStatus ? AI_SETTINGS.modelStatus[provider + '|' + m] : null;
+    dot.className = 'ai-dot' + (st ? ' ' + st.s : '');
+    if(!st){ note.textContent = m ? 'noch nicht benutzt' : ''; return; }
+    const d = new Date(st.t);
+    const when = (d.toDateString() === new Date().toDateString() ? '' : d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ' ') + d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+    note.textContent = (st.s === 'ok' ? 'hat funktioniert' : (st.m || 'Fehler')) + ' · ' + when;
+  });
+}
+function addAiModel(){ syncAiFormModels(); AI_FORM_MODELS.push(''); renderAiModelRows(); const ins = document.querySelectorAll('#ai_models_box .ai-model-input'); if(ins.length) ins[ins.length - 1].focus(); }
+function removeAiModel(i){ syncAiFormModels(); AI_FORM_MODELS.splice(i, 1); renderAiModelRows(); }
+function moveAiModelUp(i){ syncAiFormModels(); if(i > 0){ const t = AI_FORM_MODELS[i - 1]; AI_FORM_MODELS[i - 1] = AI_FORM_MODELS[i]; AI_FORM_MODELS[i] = t; } renderAiModelRows(); }
+function formAiModels(){
+  syncAiFormModels();
+  return [...new Set(AI_FORM_MODELS.map(x => String(x || '').trim()).filter(Boolean))];
+}
+
 // Antwort robust als JSON lesen (auch wenn ein Modell Text oder Codeblöcke drumherum schreibt)
 function parseJsonLoose(raw){
   const cleaned = String(raw || '').replace(/```json|```/g, '').trim();
@@ -2609,7 +2715,9 @@ function fillAiForm(){
   document.getElementById('ai_key_label').textContent = or ? 'OpenRouter-Schlüssel' : 'Anthropic-API-Schlüssel';
   document.getElementById('ai_key').placeholder = or ? 'sk-or-…' : 'sk-ant-…';
   document.getElementById('ai_key').value = or ? AI_SETTINGS.openrouterKey : AI_SETTINGS.anthropicKey;
-  document.getElementById('ai_model').value = or ? AI_SETTINGS.openrouterModel : AI_SETTINGS.anthropicModel;
+  AI_FORM_MODELS = aiModelsFor(or ? 'openrouter' : 'anthropic');
+  if(!AI_FORM_MODELS.length) AI_FORM_MODELS = [''];
+  renderAiModelRows();
   const list = document.getElementById('ai_model_list');
   list.innerHTML = (or ? OPENROUTER_MODEL_SUGGESTIONS : ANTHROPIC_MODEL_SUGGESTIONS).map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
   document.getElementById('ai_models_row').style.display = or ? 'block' : 'none';
@@ -2624,10 +2732,10 @@ async function persistAiSettings(){
 async function saveAiSettings(silent){
   const provider = document.getElementById('ai_provider').value === 'openrouter' ? 'openrouter' : 'anthropic';
   const key = document.getElementById('ai_key').value.trim();
-  const model = document.getElementById('ai_model').value.trim();
+  const models = formAiModels();
   AI_SETTINGS.provider = provider;
-  if(provider === 'openrouter'){ AI_SETTINGS.openrouterKey = key; AI_SETTINGS.openrouterModel = model; }
-  else { AI_SETTINGS.anthropicKey = key; AI_SETTINGS.anthropicModel = model; }
+  if(provider === 'openrouter'){ AI_SETTINGS.openrouterKey = key; AI_SETTINGS.openrouterModel = models[0] || ''; AI_SETTINGS.openrouterModels = models; }
+  else { AI_SETTINGS.anthropicKey = key; AI_SETTINGS.anthropicModel = models[0] || ''; AI_SETTINGS.anthropicModels = models; }
   const ok = await persistAiSettings();
   if(!silent) showToast(ok ? 'KI-Zugang gespeichert' : 'Speichern fehlgeschlagen');
   return ok;
@@ -2641,18 +2749,29 @@ async function clearAiKey(){
 }
 async function testAiConnection(){
   const st = document.getElementById('ai_status');
-  if(!document.getElementById('ai_key').value.trim() || !document.getElementById('ai_model').value.trim()){
-    st.textContent = 'Bitte zuerst Schlüssel und Modell eintragen.';
+  const models = formAiModels();
+  if(!document.getElementById('ai_key').value.trim() || !models.length){
+    st.textContent = 'Bitte zuerst Schlüssel und mindestens ein Modell eintragen.';
     return;
   }
   await saveAiSettings(true);
-  st.textContent = 'Teste Verbindung …';
-  try{
-    const out = await aiComplete({ system:'Antworte so kurz wie möglich.', parts:'Antworte nur mit dem Wort OK.', maxTokens:20 });
-    st.textContent = '✅ Verbindung funktioniert (Antwort: „' + String(out).trim().slice(0, 40) + '“). Einstellungen sind gespeichert.';
-  }catch(e){
-    st.textContent = '❌ ' + (e.message || 'Verbindung fehlgeschlagen');
+  const provider = AI_SETTINGS.provider;
+  let okCount = 0;
+  for(let i = 0; i < models.length; i++){
+    st.textContent = 'Teste Modell ' + (i + 1) + ' von ' + models.length + ' …';
+    try{
+      await aiCallOne(provider, models[i], { system:'Antworte so kurz wie möglich.', parts:'Antworte nur mit dem Wort OK.', maxTokens:20 });
+      recordModelStatus(provider, models[i], 'ok', '');
+      okCount++;
+    }catch(e){
+      recordModelStatus(provider, models[i], classifyAiError(e), e && e.message);
+      if(e && (e.status === 401 || e.network)) break;   // Schlüssel oder Netz: weitere Tests sinnlos
+    }
   }
+  st.textContent = okCount === models.length
+    ? '✅ Alle ' + models.length + (models.length === 1 ? ' Modell funktioniert' : ' Modelle funktionieren') + '. Einstellungen sind gespeichert.'
+    : (okCount ? '⚠️ ' + okCount + ' von ' + models.length + ' Modellen funktionieren (Details bei den Punkten). Einstellungen sind gespeichert.'
+               : '❌ Kein Modell hat geantwortet (Details bei den Punkten). Einstellungen sind gespeichert.');
 }
 async function loadOpenRouterModels(){
   const st = document.getElementById('ai_status');
@@ -2666,12 +2785,27 @@ async function loadOpenRouterModels(){
       return (Array.isArray(a.input_modalities) && a.input_modalities.includes('image')) || /image[^>]*->/.test(String(a.modality || ''));
     });
     const price = v => { const n = Number(v) * 1e6; return isFinite(n) && n > 0 ? n.toFixed(n < 1 ? 2 : 1) : null; };
+    // Kosten je Modell: Summe aus Eingabe- und Ausgabepreis. Kostenlose Modelle = 0, unbekannte/variable Preise (z. B. Auto-Router) ans Ende.
+    const cost = m => {
+      const p = m.pricing || {};
+      const a = Number(p.prompt), b = Number(p.completion);
+      if(!isFinite(a) || !isFinite(b) || a < 0 || b < 0) return Infinity;
+      return a + b;
+    };
+    models.sort((x, y) => {
+      const cx = cost(x), cy = cost(y);
+      if(cx !== cy) return cx < cy ? -1 : 1;
+      return String(x.name || x.id).localeCompare(String(y.name || y.id), 'de');
+    });
+    const freeCount = models.filter(m => cost(m) === 0).length;
     document.getElementById('ai_model_list').innerHTML = models.map(m => {
+      const c = cost(m);
       const pin = m.pricing && price(m.pricing.prompt), pout = m.pricing && price(m.pricing.completion);
-      const label = (m.name || m.id) + (pin && pout ? ` ($${pin} / $${pout} pro 1 Mio. Token)` : '');
+      const priceTxt = c === 0 ? ' (kostenlos)' : (pin && pout ? ` ($${pin} / $${pout} pro 1 Mio. Token)` : (c === Infinity ? ' (Preis variabel)' : ''));
+      const label = (m.name || m.id) + priceTxt;
       return `<option value="${escapeHtml(m.id)}" label="${escapeHtml(label)}"></option>`;
     }).join('');
-    st.textContent = models.length + ' bildfähige Modelle geladen. Tippe ins Feld „Modell“, um zu suchen.';
+    st.textContent = models.length + ' bildfähige Modelle geladen (' + freeCount + ' kostenlos), sortiert nach Kosten aufsteigend. Tippe ins Feld „Modell“, um zu suchen.';
   }catch(e){
     st.textContent = '❌ Modellliste konnte nicht geladen werden (' + (e.message || 'unbekannt') + ').';
   }
