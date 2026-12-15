@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Ernährungs-Log</title>
+<meta name="theme-color" content="#F4F7F4">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2D6A5E">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Ernährungs-Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
@@ -456,7 +458,7 @@ body{
     <div id="diaryList"></div>
     <div id="aiSettingsSection" style="display:none;">
       <div class="section-label" style="margin-top:24px;">KI-Zugang</div>
-      <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Für Foto-Erkennung, „Nährwerte neu schätzen“ und die Analyse im Bericht. XXX Schlüssel bleibt nur in diesem Browser gespeichert, nicht in der Datei und nicht in Sicherungen. Die Nutzung wird von deinem Anbieter abgerechnet.</div>
+      <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Für Foto-Erkennung, „Nährwerte neu schätzen“ und die Analyse im Bericht. Der Schlüssel bleibt nur in diesem Browser gespeichert, nicht in der Datei und nicht in Sicherungen. Die Nutzung wird von deinem Anbieter abgerechnet.</div>
       <div class="field"><label for="ai_provider">Anbieter</label>
         <select id="ai_provider" onchange="fillAiForm()">
           <option value="anthropic">Anthropic (eigener API-Schlüssel)</option>
@@ -623,6 +625,7 @@ body{
 </div>
 
 <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+<input type="file" id="photoGalleryInput" accept="image/*" style="display:none;">
 <input type="file" id="labelBarcodeInput" accept="image/*" style="display:none;">
 <input type="file" id="labelTableInput" accept="image/*" style="display:none;">
 <input type="file" id="backupFileInput" accept="application/json,.json" style="display:none;">
@@ -703,10 +706,22 @@ function showStandaloneNote(){
   if(!el) return;
   if(!isStandalone()){ el.style.display = 'none'; return; }
   const volatile = !!window.storage.__volatile;
+  const web = /^https?:$/.test(location.protocol);
+  const ki = 'Für die KI-Funktionen (Foto-Erkennung, Nährwerte neu schätzen, Analyse im Bericht) brauchst du unten unter „KI-Zugang“ einen eigenen Schlüssel (Anthropic oder OpenRouter). Eine Sicherung aus Claude kannst du hier mit „Sicherung wiederherstellen“ einlesen.';
   el.innerHTML = volatile
     ? '⚠️ Eigenständiger Modus ohne Browser-Speicher: Deine Daten gehen beim Schließen dieser Seite verloren. Bitte regelmäßig „Daten sichern“ nutzen.'
-    : 'Eigenständiger Modus: Diese Version speichert deine Daten nur in diesem Browser auf diesem Gerät, nicht in Claude. Bei lokal geöffneten Dateien gehören die Daten je nach Browser zu genau dieser Datei (Name und Ordner): Wenn du eine neue Version unter anderem Namen oder an anderer Stelle öffnest, wirkt sie leer. Dann einfach die Sicherung einlesen. Für die KI-Funktionen (Foto-Erkennung, Nährwerte neu schätzen, Analyse im Bericht) brauchst du unten unter „KI-Zugang“ einen eigenen Schlüssel (Anthropic oder OpenRouter). Eine Sicherung aus Claude kannst du hier mit „Sicherung wiederherstellen“ einlesen.';
+    : (web
+      ? 'Eigenständiger Modus: Diese Version speichert deine Daten nur in diesem Browser bzw. dieser installierten App auf diesem Gerät, nicht in Claude. Die Daten gehören zur Internetadresse dieser Seite: Ändert sich die Adresse, wirkt die App leer. Dann einfach die Sicherung einlesen. ' + ki
+      : 'Eigenständiger Modus: Diese Version speichert deine Daten nur in diesem Browser auf diesem Gerät, nicht in Claude. Bei lokal geöffneten Dateien gehören die Daten je nach Browser zu genau dieser Datei (Name und Ordner): Wenn du eine neue Version unter anderem Namen oder an anderer Stelle öffnest, wirkt sie leer. Dann einfach die Sicherung einlesen. ' + ki);
   el.style.display = 'block';
+}
+// Als installierbare Web-App (PWA): Service Worker für Offline-Start und Updates
+function registerServiceWorker(){
+  try{
+    if(isStandalone() && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }catch(e){}
 }
 
 async function storGet(key, shared=false){
@@ -1140,6 +1155,7 @@ async function init(){
   document.getElementById('todayLabel').textContent = niceDate(todayKey());
   await ensureStorageBackend();
   showStandaloneNote();
+  registerServiceWorker();
   const all = await listKeys('');          // eine einzige Abfrage aller vorhandenen Schlüssel (kann null sein)
   await loadSettingsData(all);
 
@@ -2389,10 +2405,11 @@ function renderMealStepPhoto(){
     </div>
     <div class="upload-zone" onclick="document.getElementById('photoInput').click()">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" style="margin:0 auto;display:block;"><path d="M4 8C4 6.9 4.9 6 6 6H8L9.5 4H14.5L16 6H18C19.1 6 20 6.9 20 8V17C20 18.1 19.1 19 18 19H6C4.9 19 4 18.1 4 17V8Z" stroke="#5E726C" stroke-width="1.5"/><circle cx="12" cy="12.5" r="3.5" stroke="#5E726C" stroke-width="1.5"/></svg>
-      <div style="margin-top:8px;font-weight:600;color:var(--ink);">Foto aufnehmen oder auswählen</div>
+      <div style="margin-top:8px;font-weight:600;color:var(--ink);">Foto aufnehmen</div>
       <div style="font-size:12px;margin-top:3px;">Ernährungs-Log erkennt dein Essen automatisch</div>
     </div>
-    <button class="btn btn-secondary" style="width:100%;margin-top:12px;" onclick="skipToManualEntry()">Ohne Foto manuell eintragen</button>
+    <button class="btn btn-secondary" style="width:100%;margin-top:12px;" onclick="document.getElementById('photoGalleryInput').click()">🖼️ Aus Galerie wählen</button>
+    <button class="btn btn-secondary" style="width:100%;margin-top:10px;" onclick="skipToManualEntry()">Ohne Foto manuell eintragen</button>
   `;
 }
 
@@ -2411,6 +2428,7 @@ async function handlePhotoChosen(e){
   }
 }
 document.getElementById('photoInput').addEventListener('change', handlePhotoChosen);
+document.getElementById('photoGalleryInput').addEventListener('change', handlePhotoChosen);
 document.getElementById('labelBarcodeInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if(f) await handleBarcodePhoto(f); });
 document.getElementById('labelTableInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if(f) await handleTablePhoto(f); });
 
