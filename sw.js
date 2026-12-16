@@ -1,5 +1,5 @@
 // Bei jeder neuen Version VERSION ändern
-const VERSION='20261215-1502';
+const VERSION='20261216-1141';
 const CACHE='ernaehrungslog-'+VERSION;
 const PRECACHE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRECACHE)).then(()=>self.skipWaiting()));});
