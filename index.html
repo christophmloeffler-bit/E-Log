@@ -406,7 +406,24 @@ body{
 .ai-mini{flex:0 0 34px;height:38px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:14px;cursor:pointer;color:var(--ink);padding:0;}
 .ai-mini:disabled{opacity:0.35;cursor:default;}
 .ai-note{font-size:11.5px;line-height:1.4;color:var(--ink-muted);margin:3px 0 0 20px;word-break:break-word;}
-.factor-card{background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line);margin-bottom:10px;}
+.factor-card{background:#fff;border-radius:14px;border:1px solid var(--line);margin-bottom:10px;overflow:hidden;}
+.fc-head{display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13.5px;color:var(--ink-muted);}
+.fc-head.tap{cursor:pointer;}
+.fc-sum{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:13px;}
+.fc-sum.empty{color:#9aa9a3;}
+.fc-chev{font-size:13px;color:#9aa9a3;transition:transform .15s;}
+.fc-chev.open{transform:rotate(90deg);}
+.fc-body{padding:0 14px 10px;}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:38px;}
+.frow-label{font-size:13.5px;color:var(--ink);}
+.fdots{display:flex;align-items:center;}
+.fdots button{width:34px;height:34px;border:none;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.fdots button i{display:block;width:17px;height:17px;border-radius:50%;border:1.5px solid #c1cec8;background:transparent;box-sizing:border-box;transition:background .12s;}
+.fdots button.on i{background:var(--primary);border-color:var(--primary);}
+.fchips{display:flex;gap:6px;}
+.fchips button{border:1.5px solid var(--line);background:none;border-radius:14px;padding:5px 11px;font-size:12.5px;color:var(--ink-muted);cursor:pointer;font-family:inherit;}
+.fchips button.on{background:#E6EEEA;border-color:#E6EEEA;color:var(--primary);font-weight:700;}
+.fc-foot{font-size:12px;color:#9aa9a3;background:none;border:none;padding:4px 0 0;cursor:pointer;font-family:inherit;}
 .fcard-row{margin-bottom:14px;}
 .fcard-head{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;}
 .f-tag{font-size:10.5px;background:#E6EEEA;color:var(--primary);border-radius:8px;padding:2px 7px;font-weight:700;}
@@ -468,8 +485,7 @@ body{
 
     <div class="stats-row" id="statsRow"></div>
 
-    <div class="section-label">Tagesbefinden</div>
-    <div id="todayFactors"></div>
+    <div id="todayFactors" style="margin-top:14px;"></div>
 
     <div class="section-label">Medikamente heute</div>
     <div id="todayMedsList"></div>
@@ -1173,18 +1189,39 @@ function factorsSummary(data, withHints){
     return f.type === 'amount' ? `${f.label}: ${factorValueText(f, v)}` : `${f.label} ${factorValueText(f, v)}${hint}`;
   }).join(' · ');
 }
-function factorsCardHtml(dayKey, data){
+const FACTORS_OPEN = {};   // welche Heute-Karten aufgeklappt sind (Tagebuch-Karten sind immer offen)
+function factorsShortSummary(vals){
+  return factorDefsForDay(vals).filter(f => vals[f.key] != null).map(f =>
+    f.type === 'amount' ? `${f.label}: ${AMOUNT_LABELS[vals[f.key]] != null ? AMOUNT_LABELS[vals[f.key]] : vals[f.key]}` : `${f.label} ${vals[f.key]}`).join(' · ');
+}
+// compact = eingeklappte Zeile (Heute), sonst immer offen (Tagebuch)
+function factorsCardHtml(dayKey, data, compact){
   const vals = (data && data.factors) || {};
-  const rows = factorDefsForDay(vals).map(f => {
-    const v = vals[f.key];
-    const opts = f.type === 'amount' ? [0,1,2].map(n => [n, AMOUNT_LABELS[n]]) : [1,2,3,4,5].map(n => [n, String(n)]);
-    return `<div class="fcard-row">
-      <div class="fcard-head"><span>${escapeHtml(f.label)}${f.archived ? ' <span class="fhint">(entfernt)</span>' : ''}</span>${f.when ? `<span class="f-tag">${escapeHtml(f.when)}</span>` : ''}</div>
-      <div class="fscale">${opts.map(([n, t]) => `<button type="button" class="${v === n ? 'selected' : ''}" onclick="setFactor('${dayKey}','${f.key}',${n})">${escapeHtml(t)}</button>`).join('')}</div>
-      ${f.type !== 'amount' && (f.lo || f.hi) ? `<div class="fhint">1 = ${escapeHtml(f.lo || 'niedrig')} · 5 = ${escapeHtml(f.hi || 'hoch')}</div>` : ''}
-    </div>`;
-  }).join('');
-  return `<div class="factor-card" data-factors-day="${dayKey}">${rows || '<div class="fhint" style="margin-bottom:8px;">Noch keine Einflussfaktoren angelegt.</div>'}<button type="button" class="link-btn" onclick="openSymCfg()">＋ Faktoren verwalten</button></div>`;
+  const open = !compact || !!FACTORS_OPEN[dayKey];
+  const sum = factorsShortSummary(vals);
+  const head = compact
+    ? `<div class="fc-head tap" onclick="toggleFactorsOpen('${dayKey}')"><span>Wie war der Tag?</span><span class="fc-sum ${sum ? '' : 'empty'}">${open ? '' : escapeHtml(sum || 'noch nichts eingetragen')}</span><span class="fc-chev ${open ? 'open' : ''}">›</span></div>`
+    : `<div class="fc-head"><span>Wie war der Tag?</span></div>`;
+  let body = '';
+  if(open){
+    const rows = factorDefsForDay(vals).map(f => {
+      const v = vals[f.key];
+      let ctrl, hint = '';
+      if(f.type === 'amount'){
+        ctrl = `<div class="fchips">${[0,1,2].map(n => `<button type="button" class="${v === n ? 'on' : ''}" onclick="setFactor('${dayKey}','${f.key}',${n})">${escapeHtml(AMOUNT_LABELS[n])}</button>`).join('')}</div>`;
+      }else{
+        ctrl = `<div class="fdots">${[1,2,3,4,5].map(n => `<button type="button" class="${v != null && n <= v ? 'on' : ''}" title="${n}" aria-label="${escapeHtml(f.label)} ${n} von 5" onclick="setFactor('${dayKey}','${f.key}',${n})"><i></i></button>`).join('')}</div>`;
+        if(v != null && (f.lo || f.hi)) hint = `<div class="fhint" style="margin:-4px 0 4px;">${v} von 5 · 1 = ${escapeHtml(f.lo || 'niedrig')}, 5 = ${escapeHtml(f.hi || 'hoch')}</div>`;
+      }
+      return `<div class="frow"><span class="frow-label">${escapeHtml(f.label)}${f.archived ? ' <span class="fhint">(entfernt)</span>' : ''}</span>${ctrl}</div>${hint}`;
+    }).join('');
+    body = `<div class="fc-body">${rows || '<div class="fhint" style="padding:4px 0;">Noch keine Einflussfaktoren angelegt.</div>'}<button type="button" class="fc-foot" onclick="openSymCfg()">Faktoren verwalten</button></div>`;
+  }
+  return `<div class="factor-card" data-factors-day="${dayKey}" data-compact="${compact ? 1 : 0}">${head}${body}</div>`;
+}
+function toggleFactorsOpen(dayKey){
+  FACTORS_OPEN[dayKey] = !FACTORS_OPEN[dayKey];
+  refreshFactorBoxes(dayKey);
 }
 async function setFactor(dayKey, key, v){
   const data = await getEditableDayData(dayKey);
@@ -1202,12 +1239,12 @@ async function refreshFactorBoxes(dayKey){
     const d = el.getAttribute('data-factors-day');
     if(dayKey && d !== dayKey) continue;
     const data = await getEditableDayData(d);
-    if(data && !data._loadFailed && el.isConnected) el.outerHTML = factorsCardHtml(d, data);
+    if(data && !data._loadFailed && el.isConnected) el.outerHTML = factorsCardHtml(d, data, el.getAttribute('data-compact') === '1');
   }
 }
 function renderTodayFactors(){
   const el = document.getElementById('todayFactors');
-  if(el) el.innerHTML = factorsCardHtml(todayKey(), TODAY_DATA);
+  if(el) el.innerHTML = factorsCardHtml(todayKey(), TODAY_DATA, true);
 }
 
 /* ---------- Verwaltung: Beschwerden & Faktoren ---------- */
@@ -4392,7 +4429,7 @@ async function toggleDay(d){
     }
     const medsHtml = MEDS.length ? `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted);font-weight:600;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line);">Medikamente</div>${buildMedsChecklistHtml(d, data)}` : '';
     const deleteDayHtml = `<div style="text-align:center;padding:16px 0 4px;border-top:1px solid var(--line);margin-top:14px;"><button class="link-btn" style="color:var(--bad);" onclick="deleteEntireDay('${d}')">Diesen ganzen Tag löschen</button></div>`;
-    const factorsBlockHtml = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted);font-weight:600;margin:4px 0 8px;">Tagesbefinden</div>` + factorsCardHtml(d, data);
+    const factorsBlockHtml = factorsCardHtml(d, data, false);
     body.innerHTML = factorsBlockHtml + mealsHtml + symptomsHtml + drinksHtml + snacksHtml + medsHtml + deleteDayHtml;
   }
   body.classList.toggle('open', opening);
