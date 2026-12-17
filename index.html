@@ -408,6 +408,10 @@ body{
 .ai-mini:disabled{opacity:0.35;cursor:default;}
 .ai-note{font-size:11.5px;line-height:1.4;color:var(--ink-muted);margin:3px 0 0 20px;word-break:break-word;}
 .tab-btn{touch-action:manipulation;}
+.amount-row{display:flex;gap:8px;align-items:stretch;}
+.amount-row input{flex:1;min-width:0;}
+.rescale-btn{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--primary);border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}
+.rescale-btn:active{background:#E6EEEA;}
 .help-btn{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--primary);font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
 .help-search{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:6px;box-sizing:border-box;}
 .help-sec{border-bottom:1px solid var(--line);}
@@ -685,6 +689,7 @@ body{
 
     <details class="help-sec" data-views="drinks"><summary>Getränke, Snacks und Vorlagen</summary><div class="help-body">
       <p>Der blaue Knopf erfasst Getränke, der lila Knopf Snacks. Was du oft nimmst, legst du im Tab <b>Extras</b> als Vorlage an. Danach erfasst du es mit einem Tipp, inklusive Menge und Nährwerten. Zuletzt benutzte Vorlagen stehen oben.</p>
+      <p><b>Menge ändern:</b> Neben dem Mengenfeld steht „⚖️ Umrechnen“. Trägst du eine andere Menge ein und tippst darauf, werden Kalorien, Eiweiß, Kohlenhydrate und Fett im gleichen Verhältnis angepasst (rein rechnerisch, ohne KI). Das geht in den Vorlagen, beim Erfassen und beim Bearbeiten eines Eintrags. Bei „Stück“-Angaben gilt dasselbe, zum Beispiel von 1 auf 2 Stück.</p>
       <p>Die Flüssigkeit pro Tag siehst du im Tagebuch. Getränke und Snacks zählen zu den Tagessummen.</p>
       <p><b>Vom Etikett übernehmen</b> (in der Vorlage und beim Erfassen):</p>
       <ul>
@@ -2338,7 +2343,7 @@ function openDrinkPresetModal(presetId){
     </div>
     <div class="field">
       <label>Volumen (ml, optional)</label>
-      <input id="dp_volume" type="number" oninput="onPresetAmountInput()" value="${editing && editing.volume_ml ? editing.volume_ml : ''}" placeholder="z. B. 250">
+      <div class="amount-row"><input id="dp_volume" type="number" oninput="onPresetAmountInput()" value="${editing && editing.volume_ml ? editing.volume_ml : ''}" placeholder="z. B. 250"><button type="button" class="rescale-btn" onclick="rescaleNutrition('dp')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien</label><input id="dp_kcal" type="number" oninput="onPresetNutriInput()" value="${editing ? editing.kalorien : 0}"></div>
@@ -2433,7 +2438,7 @@ function openDrinkModal(){
     </div>
     <div class="field">
       <label>Volumen (ml, optional)</label>
-      <input id="dr_volume" oninput="onPresetAmountInput()" type="number" placeholder="z. B. 250">
+      <div class="amount-row"><input id="dr_volume" oninput="onPresetAmountInput()" type="number" placeholder="z. B. 250"><button type="button" class="rescale-btn" onclick="rescaleNutrition('dr')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien (optional)</label><input id="dr_kcal" type="number" value="0" oninput="onPresetNutriInput()"></div>
@@ -2534,7 +2539,7 @@ async function editDrinkEntry(dayKey, drinkId){
     </div>
     <div class="field">
       <label>Volumen (ml, optional)</label>
-      <input id="dr_volume" type="number" value="${drink.volume_ml||''}">
+      <div class="amount-row"><input id="dr_volume" type="number" value="${drink.volume_ml||''}"><button type="button" class="rescale-btn" onclick="rescaleNutrition('dr')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien</label><input id="dr_kcal" type="number" value="${drink.kalorien}"></div>
@@ -2628,7 +2633,7 @@ function openSnackPresetModal(presetId){
     </div>
     <div class="field">
       <label>Portion (optional)</label>
-      <input id="sp_portion" oninput="onPresetAmountInput()" value="${editing ? escapeHtml(editing.portion||'') : ''}" placeholder="z. B. 1 Stück, 30 g">
+      <div class="amount-row"><input id="sp_portion" oninput="onPresetAmountInput()" value="${editing ? escapeHtml(editing.portion||'') : ''}" placeholder="z. B. 1 Stück, 30 g"><button type="button" class="rescale-btn" onclick="rescaleNutrition('sp')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien</label><input id="sp_kcal" type="number" oninput="onPresetNutriInput()" value="${editing ? editing.kalorien : 0}"></div>
@@ -2706,7 +2711,7 @@ function openSnackModal(){
     </div>
     <div class="field">
       <label>Portion (optional)</label>
-      <input id="sn_portion" oninput="onPresetAmountInput()" placeholder="z. B. 1 Stück, 30 g">
+      <div class="amount-row"><input id="sn_portion" oninput="onPresetAmountInput()" placeholder="z. B. 1 Stück, 30 g"><button type="button" class="rescale-btn" onclick="rescaleNutrition('sn')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien (optional)</label><input id="sn_kcal" type="number" value="0" oninput="onPresetNutriInput()"></div>
@@ -2806,7 +2811,7 @@ async function editSnackEntry(dayKey, snackId){
     </div>
     <div class="field">
       <label>Portion (optional)</label>
-      <input id="sn_portion" value="${escapeHtml(snack.portion||'')}">
+      <div class="amount-row"><input id="sn_portion" value="${escapeHtml(snack.portion||'')}"><button type="button" class="rescale-btn" onclick="rescaleNutrition('sn')" title="Nährwerte auf die neue Menge umrechnen">⚖️ Umrechnen</button></div>
     </div>
     <div class="field-row">
       <div class="field"><label>Kalorien</label><input id="sn_kcal" type="number" value="${snack.kalorien}"></div>
@@ -3432,7 +3437,11 @@ function syncLabelContext(){
   }
 }
 const fieldVal = id => { const e = document.getElementById(id); return e ? e.value : ''; };
-const fieldSet = (id, v) => { const e = document.getElementById(id); if(e) e.value = v; };
+const fieldSet = (id, v) => {
+  const e = document.getElementById(id); if(e) e.value = v;
+  const m = String(id).match(/^(dp|dr|sp|sn)_(kcal|prot|carb|fat|volume|portion)$/);
+  if(m && typeof rememberRefAmount === 'function') rememberRefAmount(m[1]);
+};
 function setLabelStatus(msg){ const e = document.getElementById('lt_status'); if(e) e.textContent = msg || ''; }
 const round1 = v => Math.round(v * 10) / 10;
 
@@ -5224,6 +5233,53 @@ if(typeof ResizeObserver !== 'undefined'){
 if(window.visualViewport) window.visualViewport.addEventListener('resize', syncTabbarHeight);
 [300, 1200, 3000].forEach(ms => setTimeout(syncTabbarHeight, ms));   // Android liefert die Ränder manchmal erst verzögert
 syncTabbarHeight();
+
+/* ---------- Nährwerte bei geänderter Menge rein rechnerisch umrechnen (keine KI) ---------- */
+const NUTRI_SUFFIXES = ['kcal','prot','carb','fat'];
+function amountNumber(id){
+  const e = document.getElementById(id); if(!e) return null;
+  const m = String(e.value || '').replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+  const n = m ? Number(m[1]) : null;
+  return n && n > 0 ? n : null;
+}
+function amountIdFor(pre){ return { dp:'dp_volume', dr:'dr_volume', sp:'sp_portion', sn:'sn_portion' }[pre]; }
+function rememberRefAmount(pre){
+  const a = document.getElementById(amountIdFor(pre)); if(!a) return;
+  const n = amountNumber(a.id);
+  if(n) a.dataset.ref = String(n); else delete a.dataset.ref;
+}
+function rescaleNutrition(pre){
+  const aid = amountIdFor(pre), a = document.getElementById(aid);
+  const now = amountNumber(aid), ref = a && a.dataset.ref ? Number(a.dataset.ref) : null;
+  if(!now){ showToast('Bitte zuerst die neue Menge eintragen.'); return; }
+  const kind = (pre === 'sp' || pre === 'sn') ? 'snack' : 'drink';
+  if(typeof LABEL !== 'undefined' && LABEL.per100 && LABEL.prefix === pre){      // Etikett bekannt -> exakt pro 100
+    LABEL.manual = false; recomputeFromPer100(); rememberRefAmount(pre);
+    showToast('Nährwerte für ' + String(a.value).trim() + ' berechnet.'); return;
+  }
+  if(!ref){ showToast('Ausgangsmenge unbekannt. Trage erst Menge und Nährwerte für dieselbe Portion ein.'); return; }
+  if(Math.abs(now - ref) < 1e-9){ showToast('Die Menge ist unverändert.'); return; }
+  const k = now / ref;
+  NUTRI_SUFFIXES.forEach(suf => {
+    const e = document.getElementById(pre + '_' + suf); if(!e) return;
+    const v = Number(String(e.value).replace(',', '.')) || 0;
+    e.value = suf === 'kcal' ? String(Math.round(v * k)) : String(round1(v * k)).replace(/\.0$/, '');
+  });
+  a.dataset.ref = String(now);
+  if(typeof LABEL !== 'undefined') LABEL.manual = false;
+  showToast('Nährwerte umgerechnet (× ' + String(Math.round(k * 100) / 100).replace('.', ',') + ').');
+}
+// Ausgangsmenge merken: beim Antippen des Mengenfelds (Wert davor) und wenn Nährwerte von Hand geändert werden
+document.addEventListener('focusin', e => {
+  const t = e.target; if(!t || !t.id) return;
+  const pre = Object.keys({dp:1,dr:1,sp:1,sn:1}).find(p => amountIdFor(p) === t.id);
+  if(pre && !t.dataset.ref) rememberRefAmount(pre);
+});
+document.addEventListener('input', e => {
+  const t = e.target; if(!t || !t.id) return;
+  const m = t.id.match(/^(dp|dr|sp|sn)_(kcal|prot|carb|fat)$/);
+  if(m) rememberRefAmount(m[1]);
+});
 
 /* ---------- Hilfe ---------- */
 function openHelp(){
