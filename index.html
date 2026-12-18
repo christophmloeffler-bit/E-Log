@@ -413,6 +413,10 @@ body{
 .rescale-btn{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--primary);border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}
 .rescale-btn:active{background:#E6EEEA;}
 .help-btn{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--primary);font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
+.gear-btn{right:62px;font-size:19px;}
+.app-version{text-align:center;font-size:11.5px;color:var(--ink-muted);padding:16px 0 4px;}
+.fnote{width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:13.5px;line-height:1.45;background:#fff;color:var(--ink);resize:vertical;min-height:44px;}
+.fnote::placeholder{color:#9aa9a3;}
 .help-search{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:6px;box-sizing:border-box;}
 .help-sec{border-bottom:1px solid var(--line);}
 .help-sec summary{padding:13px 2px;font-weight:600;font-size:14.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;}
@@ -494,6 +498,7 @@ body{
       <span class="brand-name">Ernährungs-Log</span>
     </div>
     <div class="date-label" id="todayLabel"></div>
+    <button class="help-btn gear-btn" onclick="openSettings()" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
     <button class="help-btn" onclick="openHelp()" title="Hilfe" aria-label="Hilfe">?</button>
   </div>
 
@@ -518,53 +523,8 @@ body{
   <!-- TAGEBUCH -->
   <div class="view" id="view-diary">
     <div class="section-label" style="margin-top:20px;">Tagebuch</div>
-    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="openExportModal()">📄 Bericht exportieren</button>
-    <button class="btn btn-secondary" style="width:100%;margin-bottom:14px;" onclick="openSymCfg()">⚙️ Beschwerden &amp; Faktoren verwalten</button>
+    <button class="btn btn-secondary" style="width:100%;margin-bottom:14px;" onclick="openExportModal()">📄 Bericht exportieren</button>
     <div id="diaryList"></div>
-    <div id="aiSettingsSection" style="display:none;">
-      <div class="section-label" style="margin-top:24px;">KI-Zugang</div>
-      <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Für Foto-Erkennung, „Nährwerte neu schätzen“ und die Analyse im Bericht. Der Schlüssel bleibt nur in diesem Browser gespeichert, nicht in der Datei und nicht in Sicherungen. Die Nutzung wird von deinem Anbieter abgerechnet.</div>
-      <div class="field"><label for="ai_provider">Anbieter</label>
-        <select id="ai_provider" onchange="fillAiForm()">
-          <option value="anthropic">Anthropic (eigener API-Schlüssel)</option>
-          <option value="openrouter">OpenRouter (eigener Schlüssel)</option>
-        </select>
-      </div>
-      <div class="field"><label for="ai_key" id="ai_key_label">API-Schlüssel</label><input id="ai_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <div class="field"><label>Modelle (Reihenfolge = Priorität)</label>
-        <div id="ai_models_box"></div>
-        <datalist id="ai_model_list"></datalist>
-        <button class="link-btn" style="margin-top:2px;" onclick="addAiModel()">＋ Weiteres Modell als Ausweichlösung</button>
-        <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-top:8px;">Das oberste Modell wird zuerst benutzt. Antwortet es nicht, versucht die App automatisch das nächste. Punkte: <span style="color:var(--good);font-weight:700;">grün</span> = hat zuletzt funktioniert, <span style="color:#b8860b;font-weight:700;">gelb</span> = vorübergehend gestört (z. B. Limit erreicht, leere Antwort), <span style="color:var(--bad);font-weight:700;">rot</span> = Fehler (z. B. Modell nicht gefunden), grau = noch nicht benutzt.</div>
-      </div>
-      <div id="ai_help" style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-bottom:10px;"></div>
-      <div id="ai_models_row" style="display:none;margin-bottom:10px;"><button class="link-btn" onclick="loadOpenRouterModels()">Bildfähige Modelle von OpenRouter laden</button></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-secondary" style="flex:1;" onclick="testAiConnection()">Verbindung testen</button>
-        <button class="btn btn-primary" style="flex:1;" onclick="saveAiSettings()">Speichern</button>
-      </div>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;margin-top:12px;"><input type="checkbox" id="ai_autobackup" style="margin-top:2px;"><span>Beim Speichern automatisch eine Sicherungsdatei mit Modellen und Schlüssel erstellen. Der Schlüssel steht darin im Klartext, bitte sicher aufbewahren.</span></label>
-      <div style="display:flex;gap:8px;margin-top:8px;">
-        <button class="btn btn-secondary" style="flex:1;" onclick="exportAiSettings()">💾 KI-Sicherung erstellen</button>
-        <button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('aiBackupFileInput').click()">📤 Aus Datei laden</button>
-      </div>
-      <div id="ai_status" style="font-size:12.5px;line-height:1.5;margin-top:10px;"></div>
-      <div style="text-align:center;padding:6px 0 0;"><button class="link-btn" style="color:var(--bad);" onclick="clearAiKey()">Schlüssel entfernen</button></div>
-    </div>
-    <div class="section-label" id="backupSection" style="margin-top:24px;">Datensicherung</div>
-    <div id="standaloneNote" style="display:none;font-size:12px;line-height:1.5;color:var(--ink);background:rgba(224,169,55,0.16);border-radius:10px;padding:10px 12px;margin-bottom:10px;"></div>
-    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Sichert alle Mahlzeiten, Medikamente, Allergene, Vorlagen sowie deine Listen der Beschwerden und Faktoren als Datei — nützlich beim Wechsel auf ein anderes Gerät oder in eine andere Version der App.</div>
-    <div id="lastBackupInfo" style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:10px;"></div>
-    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportBackup()">📦 Daten sichern</button>
-    <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('backupFileInput').click()">📤 Sicherung wiederherstellen</button>
-    <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin:12px 0 4px;">Falls das Herunterladen oder Auswählen von Dateien auf deinem Gerät nicht klappt:</div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextExport()">Als Text kopieren</button>
-      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextImport()">Aus Text einlesen</button>
-    </div>
-    <div style="text-align:center;padding:22px 0 6px;">
-      <button class="link-btn" onclick="confirmReset()">Alle Daten zurücksetzen</button>
-    </div>
   </div>
 
   <!-- MEDIKAMENTE -->
@@ -702,7 +662,7 @@ body{
 
     <details class="help-sec"><summary>Beschwerden und die Ampel</summary><div class="help-body">
       <p>Der gelbe Knopf hält fest, wenn dir etwas zu schaffen macht, zum Beispiel Blähungen oder Sodbrennen. Jede Beschwerde hat eine Stärke (<b>leicht, mittel, stark</b>) und eine eigene Uhrzeit. Du kannst mehrere in einem Eintrag erfassen und eine Notiz hinzufügen.</p>
-      <p><b>Eigene Beschwerden:</b> Im Fenster gibt es unten „＋ Eigene Beschwerde“. Alle Listen verwaltest du unter Tagebuch → „Beschwerden &amp; Faktoren verwalten“. Dort kannst du anlegen, umbenennen, nach oben schieben und entfernen. Entfernte Einträge bleiben in alten Tagen und Berichten erhalten.</p>
+      <p><b>Eigene Beschwerden:</b> Im Fenster gibt es unten „＋ Eigene Beschwerde“. Alle Listen verwaltest du unter ⚙︎ Einstellungen → „Beschwerden &amp; Faktoren verwalten“. Dort kannst du anlegen, umbenennen, nach oben schieben und entfernen. Entfernte Einträge bleiben in alten Tagen und Berichten erhalten.</p>
       <p><b>Die Ampel</b> fasst die Beschwerden zusammen:</p>
       <ul>
         <li><b>Grün:</b> höchstens 2× leicht</li>
@@ -713,8 +673,9 @@ body{
 
     <details class="help-sec"><summary>Wie war der Tag? (Tagesbefinden)</summary><div class="help-body">
       <p>Auf „Heute“ steht eine schmale Zeile „Wie war der Tag?“. Tippe darauf, dann klappen die Einflussfaktoren auf, zum Beispiel Schlafqualität, Stress und Alkohol. Bei Schlaf und Stress tippst du einen der fünf Punkte an. Ein erneuter Tipp auf denselben Punkt löscht den Wert wieder.</p>
+      <p>Unter den Faktoren gibt es ein Feld für eine <b>Notiz zum Tag</b>, zum Beispiel für Besonderheiten, Reisen oder einen Infekt. Sie wird beim Verlassen des Feldes gespeichert und steht im Bericht unter dem Tag.</p>
       <p>Zugeklappt zeigt die Zeile eine Kurzfassung, etwa „Schlafqualität 3 · Stress 2“. Im Tagebuch ist die Karte bei jedem Tag offen, so lassen sich auch vergangene Tage ergänzen.</p>
-      <p>Eigene Faktoren, etwa Bewegung, legst du unter „Beschwerden &amp; Faktoren verwalten“ an. Du bestimmst dabei, ob es eine Skala von 1 bis 5 oder eine Ja/Nein-Auswahl ist.</p>
+      <p>Eigene Faktoren, etwa Bewegung, legst du unter ⚙︎ Einstellungen → „Beschwerden &amp; Faktoren verwalten“ an. Du bestimmst dabei, ob es eine Skala von 1 bis 5 oder eine Ja/Nein-Auswahl ist.</p>
       <div class="help-tip">Die Faktoren färben die Ampel nicht. Im Bericht siehst du sie pro Tag und als Durchschnitt. Zusammenhänge zeigen sich erst nach mehreren Wochen und sind nur Hinweise.</div>
     </div></details>
 
@@ -750,7 +711,7 @@ body{
     <details class="help-sec"><summary>Datensicherung und Wiederherstellung</summary><div class="help-body">
       <p>Deine Daten liegen nur auf diesem Gerät, in der Adresse, unter der die App läuft. Gehen die Browserdaten verloren, sind sie weg. Sichere deshalb regelmäßig. Die App erinnert dich nach sieben Tagen.</p>
       <ul>
-        <li><b>📦 Daten sichern</b> (Tagebuch, ganz unten) erzeugt eine Datei mit Mahlzeiten samt Fotos, Medikamenten, Allergenen, Vorlagen und deinen Listen der Beschwerden und Faktoren.</li>
+        <li><b>📦 Daten sichern</b> (⚙︎ Einstellungen, Zahnrad oben rechts) erzeugt eine Datei mit Mahlzeiten samt Fotos, Medikamenten, Allergenen, Vorlagen und deinen Listen der Beschwerden und Faktoren.</li>
         <li><b>📤 Sicherung wiederherstellen</b> liest die Datei wieder ein. Dabei werden die aktuellen Daten ersetzt.</li>
         <li><b>Als Text kopieren</b> und <b>Aus Text einlesen</b> sind der Ausweg, falls Dateien auf deinem Gerät nicht klappen. Den Text bewahrst du in einer Notiz auf.</li>
       </ul>
@@ -758,7 +719,7 @@ body{
     </div></details>
 
     <details class="help-sec"><summary>KI-Zugang einrichten</summary><div class="help-body">
-      <p>Für Foto-Erkennung, „neu schätzen“, Etikett-Lesen und die Analyse im Bericht braucht die App einen KI-Zugang. Du findest ihn unter Tagebuch → KI-Zugang. Ohne ihn funktioniert alles andere weiter.</p>
+      <p>Für Foto-Erkennung, „neu schätzen“, Etikett-Lesen und die Analyse im Bericht braucht die App einen KI-Zugang. Du findest ihn unter ⚙︎ Einstellungen → KI-Zugang (Zahnrad oben rechts). Ohne ihn funktioniert alles andere weiter.</p>
       <ul>
         <li><b>Anbieter:</b> Anthropic oder OpenRouter, jeweils mit deinem eigenen Schlüssel. Die Nutzung rechnet dein Anbieter ab.</li>
         <li><b>Modelle:</b> Du kannst mehrere eintragen. Das oberste wird zuerst genutzt, antwortet es nicht, probiert die App das nächste. Die Reihenfolge änderst du mit ▲. Bei OpenRouter lädt „Bildfähige Modelle laden“ die Liste, sortiert nach Kosten. Die kostenlosen stehen vorn.</li>
@@ -770,6 +731,7 @@ body{
 
     <details class="help-sec"><summary>Bedienung und Tipps</summary><div class="help-body">
       <ul>
+        <li><b>⚙︎ Einstellungen</b> (Zahnrad oben rechts): Hier liegen „Beschwerden &amp; Faktoren verwalten“, der KI-Zugang, die Datensicherung und „Alle Daten zurücksetzen“. Ganz unten steht die Versionsnummer.</li>
         <li><b>Doppeltipp auf einen Tab</b> (Heute, Tagebuch, Medikamente, Extras, Allergene) springt ans Ende der Seite. Bist du schon weit unten, springt er nach ganz oben.</li>
         <li><b>Zurücktaste:</b> Sie schließt zuerst offene Fenster und führt aus anderen Tabs zu „Heute“. Auf „Heute“ erscheint ein Hinweis, die App endet erst beim zweiten Druck.</li>
         <li><b>Fehlermeldungen</b> bleiben auf dem Bildschirm, bis du sie mit OK bestätigst.</li>
@@ -794,6 +756,66 @@ body{
     </div></details>
 
     <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;padding:14px 2px 4px;">Der Ernährungs-Log ersetzt keine ärztliche Beratung.</div>
+    <div class="app-version" id="helpVersion"></div>
+  </div>
+</div>
+
+<!-- EINSTELLUNGEN -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal-sheet" id="settingsSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Einstellungen</div>
+      <button class="btn-ghost" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="section-label" style="margin-top:4px;">Anpassen</div>
+    <button class="btn btn-secondary" style="width:100%;" onclick="openSymCfg()">Beschwerden &amp; Faktoren verwalten</button>
+    <button class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="closeSettings();openHelp()">Hilfe öffnen</button>
+    <div id="aiSettingsSection" style="display:none;">
+      <div class="section-label" style="margin-top:26px;">KI-Zugang</div>
+      <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Für Foto-Erkennung, „Nährwerte neu schätzen“ und die Analyse im Bericht. Der Schlüssel bleibt nur in diesem Browser gespeichert, nicht in der Datei und nicht in Sicherungen. Die Nutzung wird von deinem Anbieter abgerechnet.</div>
+      <div class="field"><label for="ai_provider">Anbieter</label>
+        <select id="ai_provider" onchange="fillAiForm()">
+          <option value="anthropic">Anthropic (eigener API-Schlüssel)</option>
+          <option value="openrouter">OpenRouter (eigener Schlüssel)</option>
+        </select>
+      </div>
+      <div class="field"><label for="ai_key" id="ai_key_label">API-Schlüssel</label><input id="ai_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label>Modelle (Reihenfolge = Priorität)</label>
+        <div id="ai_models_box"></div>
+        <datalist id="ai_model_list"></datalist>
+        <button class="link-btn" style="margin-top:2px;" onclick="addAiModel()">＋ Weiteres Modell als Ausweichlösung</button>
+        <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-top:8px;">Das oberste Modell wird zuerst benutzt. Antwortet es nicht, versucht die App automatisch das nächste. Punkte: <span style="color:var(--good);font-weight:700;">grün</span> = hat zuletzt funktioniert, <span style="color:#b8860b;font-weight:700;">gelb</span> = vorübergehend gestört (z. B. Limit erreicht, leere Antwort), <span style="color:var(--bad);font-weight:700;">rot</span> = Fehler (z. B. Modell nicht gefunden), grau = noch nicht benutzt.</div>
+      </div>
+      <div id="ai_help" style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin-bottom:10px;"></div>
+      <div id="ai_models_row" style="display:none;margin-bottom:10px;"><button class="link-btn" onclick="loadOpenRouterModels()">Bildfähige Modelle von OpenRouter laden</button></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" style="flex:1;" onclick="testAiConnection()">Verbindung testen</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="saveAiSettings()">Speichern</button>
+      </div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;margin-top:12px;"><input type="checkbox" id="ai_autobackup" style="margin-top:2px;"><span>Beim Speichern automatisch eine Sicherungsdatei mit Modellen und Schlüssel erstellen. Der Schlüssel steht darin im Klartext, bitte sicher aufbewahren.</span></label>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn btn-secondary" style="flex:1;" onclick="exportAiSettings()">💾 KI-Sicherung erstellen</button>
+        <button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('aiBackupFileInput').click()">📤 Aus Datei laden</button>
+      </div>
+      <div id="ai_status" style="font-size:12.5px;line-height:1.5;margin-top:10px;"></div>
+      <div style="text-align:center;padding:6px 0 0;"><button class="link-btn" style="color:var(--bad);" onclick="clearAiKey()">Schlüssel entfernen</button></div>
+    </div>
+    <div class="section-label" id="backupSection" style="margin-top:24px;">Datensicherung</div>
+    <div id="standaloneNote" style="display:none;font-size:12px;line-height:1.5;color:var(--ink);background:rgba(224,169,55,0.16);border-radius:10px;padding:10px 12px;margin-bottom:10px;"></div>
+    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Sichert alle Mahlzeiten, Medikamente, Allergene, Vorlagen sowie deine Listen der Beschwerden und Faktoren als Datei — nützlich beim Wechsel auf ein anderes Gerät oder in eine andere Version der App.</div>
+    <div id="lastBackupInfo" style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:10px;"></div>
+    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportBackup()">📦 Daten sichern</button>
+    <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('backupFileInput').click()">📤 Sicherung wiederherstellen</button>
+    <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin:12px 0 4px;">Falls das Herunterladen oder Auswählen von Dateien auf deinem Gerät nicht klappt:</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextExport()">Als Text kopieren</button>
+      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextImport()">Aus Text einlesen</button>
+    </div>
+    <div style="text-align:center;padding:22px 0 6px;">
+      <button class="link-btn" onclick="confirmReset()">Alle Daten zurücksetzen</button>
+    </div>
+    <div class="app-version" id="settingsVersion"></div>
   </div>
 </div>
 
@@ -1004,9 +1026,9 @@ async function storSet(key, value, shared=false){
   }
   return false;
 }
-function emptyDay(){ return { meals:[], medLog:{}, symptomEvents:[], drinks:[], snacks:[], factors:{} }; }
+function emptyDay(){ return { meals:[], medLog:{}, symptomEvents:[], drinks:[], snacks:[], factors:{}, dayNote:'' }; }
 function hasDayContent(d){
-  return !!(d && ((d.meals||[]).length || (d.drinks||[]).length || (d.snacks||[]).length || (d.symptomEvents||[]).length || Object.keys(d.medLog||{}).length || Object.keys(d.factors||{}).length));
+  return !!(d && ((d.meals||[]).length || (d.drinks||[]).length || (d.snacks||[]).length || (d.symptomEvents||[]).length || Object.keys(d.medLog||{}).length || Object.keys(d.factors||{}).length || String(d.dayNote||'').trim()));
 }
 function mergeDayData(loaded, pending){
   ['meals','drinks','snacks','symptomEvents'].forEach(k => {
@@ -1014,6 +1036,7 @@ function mergeDayData(loaded, pending){
     (pending[k]||[]).forEach(x => { if(!ids.has(x.id)) loaded[k].push(x); });
   });
   loaded.factors = { ...(pending.factors||{}), ...(loaded.factors||{}) };
+  if(!String(loaded.dayNote||'').trim() && String(pending.dayNote||'').trim()) loaded.dayNote = pending.dayNote;
   Object.keys(pending.medLog||{}).forEach(medId => { if(!loaded.medLog[medId]) loaded.medLog[medId] = pending.medLog[medId]; });
   return loaded;
 }
@@ -1363,7 +1386,9 @@ function factorsShortSummary(vals){
 function factorsCardHtml(dayKey, data, compact){
   const vals = (data && data.factors) || {};
   const open = !compact || !!FACTORS_OPEN[dayKey];
-  const sum = factorsShortSummary(vals);
+  const note = String((data && data.dayNote) || '');
+  let sum = factorsShortSummary(vals);
+  if(note.trim()) sum = sum ? sum + ' · Notiz' : 'Notiz vorhanden';
   const head = compact
     ? `<div class="fc-head tap" onclick="toggleFactorsOpen('${dayKey}')"><span>Wie war der Tag?</span><span class="fc-sum ${sum ? '' : 'empty'}">${open ? '' : escapeHtml(sum || 'noch nichts eingetragen')}</span><span class="fc-chev ${open ? 'open' : ''}">›</span></div>`
     : `<div class="fc-head"><span>Wie war der Tag?</span></div>`;
@@ -1380,7 +1405,8 @@ function factorsCardHtml(dayKey, data, compact){
       }
       return `<div class="frow"><span class="frow-label">${escapeHtml(f.label)}${f.archived ? ' <span class="fhint">(entfernt)</span>' : ''}</span>${ctrl}</div>${hint}`;
     }).join('');
-    body = `<div class="fc-body">${rows || '<div class="fhint" style="padding:4px 0;">Noch keine Einflussfaktoren angelegt.</div>'}<button type="button" class="fc-foot" onclick="openSymCfg()">Faktoren verwalten</button></div>`;
+    const noteBox = `<textarea class="fnote" rows="2" maxlength="800" placeholder="Notiz zum Tag (optional), z. B. Besonderheiten, Reise, Infekt …" onchange="setDayNote('${dayKey}', this.value)">${escapeHtml(note)}</textarea>`;
+    body = `<div class="fc-body">${rows || '<div class="fhint" style="padding:4px 0;">Noch keine Einflussfaktoren angelegt.</div>'}${noteBox}<button type="button" class="fc-foot" onclick="openSymCfg()">Faktoren verwalten</button></div>`;
   }
   return `<div class="factor-card${compact ? '' : ' stack'}" data-factors-day="${dayKey}" data-compact="${compact ? 1 : 0}">${head}${body}</div>`;
 }
@@ -1397,6 +1423,14 @@ async function setFactor(dayKey, key, v){
   if(ok === false) showToast('Speichern fehlgeschlagen — bitte erneut versuchen');
   await refreshFactorBoxes(dayKey);
   if(dayKey !== todayKey()) await refreshDayInDiary(dayKey);
+}
+async function setDayNote(dayKey, text){
+  const data = await getEditableDayData(dayKey);
+  if(!data || data._loadFailed){ showToast('Dieser Tag konnte nicht geladen werden – es wurde nichts geändert.'); return; }
+  data.dayNote = String(text || '').trim();
+  const ok = await saveEditableDayData(dayKey, data);
+  if(ok === false) showToast('Speichern fehlgeschlagen — bitte erneut versuchen');
+  else showToast('Notiz gespeichert.');
 }
 async function refreshFactorBoxes(dayKey){
   const els = Array.from(document.querySelectorAll('[data-factors-day]'));
@@ -1679,6 +1713,7 @@ async function checkDayRollover(){
 function normalizeDayData(data){
   if(!data.symptomEvents) data.symptomEvents = [];
   if(!data.factors || typeof data.factors !== 'object' || Array.isArray(data.factors)) data.factors = {};
+  if(typeof data.dayNote !== 'string') data.dayNote = '';
   if(!data.meals) data.meals = [];
   data.symptomEvents.forEach(ev => normalizeSymptoms(ev.symptoms));
   data.meals.forEach(m => { if(m.wellbeing) normalizeSymptoms(m.wellbeing.symptoms); });
@@ -2988,7 +3023,7 @@ function renderMealAnalyzing(){
    In Claude: eingebaute Verbindung (kein Schlüssel nötig).
    Eigenständig: Anthropic-API oder OpenRouter mit eigenem Schlüssel, nur lokal im Browser gespeichert. */
 let AI_SETTINGS = { provider:'anthropic', anthropicKey:'', anthropicModel:'claude-sonnet-5-5', openrouterKey:'', openrouterModel:'anthropic/claude-sonnet-5.5' };
-const AI_SETUP_HINT = 'KI-Zugang ist noch nicht eingerichtet (Tagebuch → KI-Zugang).';
+const AI_SETUP_HINT = 'KI-Zugang ist noch nicht eingerichtet (⚙︎ Einstellungen → KI-Zugang).';
 const ANTHROPIC_MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'];
 const OPENROUTER_MODEL_SUGGESTIONS = ['anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5'];
 
@@ -3834,7 +3869,7 @@ function renderMealEdit(analysisFailed, manual, copied){
       <button class="btn-ghost" onclick="closeMealModal()">✕</button>
     </div>
     ${currentPhoto.storageDataUrl ? `<img class="photo-preview" src="${currentPhoto.storageDataUrl}">` : ''}
-    ${analysisFailed ? `<div style="font-size:12.5px;color:var(--bad);margin-bottom:10px;">${(isStandalone() && !aiAvailable()) ? 'KI-Zugang ist noch nicht eingerichtet (Tagebuch → KI-Zugang) — bitte manuell ausfüllen.' : 'Automatische Erkennung nicht möglich — bitte manuell ausfüllen.'}</div>` : ''}
+    ${analysisFailed ? `<div style="font-size:12.5px;color:var(--bad);margin-bottom:10px;">${(isStandalone() && !aiAvailable()) ? 'KI-Zugang ist noch nicht eingerichtet (⚙︎ Einstellungen → KI-Zugang) — bitte manuell ausfüllen.' : 'Automatische Erkennung nicht möglich — bitte manuell ausfüllen.'}</div>` : ''}
     ${copied ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:10px;">Werte einer früheren Mahlzeit übernommen — bei Bedarf anpassen und Datum/Uhrzeit prüfen.</div>` : ''}
     ${confBadge}
     <div class="field-row">
@@ -4746,9 +4781,11 @@ async function generateReport(range){
     // Tageswerte (Einflussfaktoren)
     let factorsBlockHtml = '';
     const factorsText = factorsSummary(data, false);
-    if(factorsText){
-      factorsBlockHtml = `<div class="report-med-block" style="background:rgba(45,106,94,0.06);"><div class="report-med-line">Tagesbefinden: ${escapeHtml(factorsText)}</div></div>`;
-      mealsTextLines.push(`${niceDate(d)} – Tageswerte: ${factorsSummary(data, true)}`);
+    const dayNoteText = String(data.dayNote || '').trim();
+    if(factorsText || dayNoteText){
+      factorsBlockHtml = `<div class="report-med-block" style="background:rgba(45,106,94,0.06);">${factorsText ? `<div class="report-med-line">Tagesbefinden: ${escapeHtml(factorsText)}</div>` : ''}${dayNoteText ? `<div class="report-med-line">Notiz zum Tag: ${escapeHtml(dayNoteText)}</div>` : ''}</div>`;
+      if(factorsText) mealsTextLines.push(`${niceDate(d)} – Tageswerte: ${factorsSummary(data, true)}`);
+      if(dayNoteText) mealsTextLines.push(`${niceDate(d)} – Tagesnotiz: ${dayNoteText}`);
       factorDefsForDay(data.factors).forEach(f => {
         const v = data.factors[f.key];
         if(v == null) return;
@@ -4874,7 +4911,7 @@ let lastReportSymptomEntryCount = 0;
 
 const PATTERN_ANALYSIS_SYSTEM_PROMPT = `Du bist ein Ernährungsassistent innerhalb einer App. Du bekommst eine chronologische Liste von Ereignissen: Mahlzeiten (mit Zutaten), Getränke (mit Art) und Snacks (mit Art) und separat davon Beschwerde-Ereignisse (z. B. Blähungen, Durchfall, Sodbrennen, Bauchschmerzen, Völlegefühl oder Kopfschmerzen, jeweils mit Stärke leicht/mittel/stark und eigener Uhrzeit) — alles jeweils mit Datum und Uhrzeit, aber NICHT explizit miteinander verknüpft.
 Beziehe auch Getränke (z. B. Kaffee, Alkohol, kohlensäurehaltige Getränke) als mögliche Auslöser mit ein, nicht nur feste Nahrung.
-Zusätzlich kann es Zeilen „Tageswerte“ geben (Einflussfaktoren wie Schlafqualität, Stress oder Alkohol, jeweils für den ganzen Tag, ältere Einträge auch als Beschwerde „Stresslevel“). Das sind keine Verdauungsbeschwerden, sondern mögliche Einflussfaktoren: Berücksichtige sie als mögliche Mitursache oder Störgröße (z. B. schlechter Schlaf oder viel Stress am Vortag) und nenne sie nicht als Folge einer Mahlzeit.
+Zusätzlich kann es Zeilen „Tagesnotiz“ (freie Notiz des Nutzers zum Tag) und „Tageswerte“ geben (Einflussfaktoren wie Schlafqualität, Stress oder Alkohol, jeweils für den ganzen Tag, ältere Einträge auch als Beschwerde „Stresslevel“). Das sind keine Verdauungsbeschwerden, sondern mögliche Einflussfaktoren: Berücksichtige sie als mögliche Mitursache oder Störgröße (z. B. schlechter Schlaf oder viel Stress am Vortag) und nenne sie nicht als Folge einer Mahlzeit.
 Untersuche anhand der zeitlichen Nähe (z. B. Symptome innerhalb von 0-4 Stunden nach einer Mahlzeit), ob bestimmte Zutaten oder Zutatengruppen auffällig häufig kurz vor Symptomen auftauchen, im Vergleich zu Zeiträumen ohne diese Zutat.
 Da ein Symptom mehreren vorausgegangenen Mahlzeiten zugeordnet sein könnte, benenne im Zweifel mehrere plausible Auslöser statt einen einzelnen falsch sicher zu benennen.
 Antworte ausschließlich in deutschem Fließtext, ohne Überschriften und ohne Aufzählungszeichen, in genau diesem Aufbau:
@@ -4887,7 +4924,7 @@ Nenne niemals Markennamen, nur Zutaten oder Zutatengruppen.`;
 async function analyzeReportPatterns(){
   if(!aiAvailable()){
     const c = document.getElementById('patternAnalysisContainer');
-    if(c) c.innerHTML = `<div class="allergen-banner allergen-banner-yellow">ℹ️<div>Für die KI-Analyse ist noch kein KI-Zugang eingerichtet (Tagebuch → KI-Zugang). Den Bericht selbst kannst du ganz normal nutzen und ausdrucken.</div></div>`;
+    if(c) c.innerHTML = `<div class="allergen-banner allergen-banner-yellow">ℹ️<div>Für die KI-Analyse ist noch kein KI-Zugang eingerichtet (⚙︎ Einstellungen → KI-Zugang). Den Bericht selbst kannst du ganz normal nutzen und ausdrucken.</div></div>`;
     return;
   }
   const btn = document.getElementById('patternAnalysisBtn');
@@ -5089,9 +5126,9 @@ function markBackupDone(){
   renderBackupReminder();
 }
 function goToBackup(){
-  switchView('diary');
+  openSettings();
   const el = document.getElementById('backupSection');
-  if(el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'start' });
+  if(el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'start' }), 80);
 }
 function renderBackupReminder(){
   const banner = document.getElementById('backupReminder');
@@ -5281,8 +5318,21 @@ document.addEventListener('input', e => {
   if(m) rememberRefAmount(m[1]);
 });
 
+/* ---------- Version & Einstellungen ---------- */
+const APP_VERSION = '1.0';
+const APP_BUILD = '20261218-0856';
+function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
+function openSettings(){
+  document.getElementById('settingsVersion').textContent = versionText();
+  renderBackupReminder();
+  document.getElementById('settingsOverlay').classList.add('open');
+  document.getElementById('settingsSheet').scrollTop = 0;
+}
+function closeSettings(){ document.getElementById('settingsOverlay').classList.remove('open'); }
+
 /* ---------- Hilfe ---------- */
 function openHelp(){
+  document.getElementById('helpVersion').textContent = versionText();
   const input = document.getElementById('helpSearch'); input.value = ''; helpFilter('');
   const view = (document.querySelector('.view.active') || {}).id || '';
   const v = view.replace('view-', '');
