@@ -414,6 +414,7 @@ body{
 .rescale-btn:active{background:#E6EEEA;}
 .help-btn{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--primary);font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
 .gear-btn{right:62px;font-size:19px;}
+.app-version.top{text-align:left;padding:0 0 10px;margin-top:-6px;}
 .app-version{text-align:center;font-size:11.5px;color:var(--ink-muted);padding:16px 0 4px;}
 .fnote{width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:13.5px;line-height:1.45;background:#fff;color:var(--ink);resize:vertical;min-height:44px;}
 .fnote::placeholder{color:#9aa9a3;}
@@ -622,6 +623,7 @@ body{
       <div class="modal-title">Hilfe</div>
       <button class="btn-ghost" onclick="closeHelp()">✕</button>
     </div>
+    <div class="app-version top" id="helpVersion"></div>
     <input class="help-search" id="helpSearch" type="search" placeholder="Suchen, z. B. Sicherung, Ampel, Foto …" autocomplete="off" oninput="helpFilter(this.value)">
     <div id="helpNoHits" style="display:none;font-size:13px;color:var(--ink-muted);padding:14px 2px;">Nichts gefunden. Versuche ein anderes Wort.</div>
 
@@ -731,7 +733,7 @@ body{
 
     <details class="help-sec"><summary>Bedienung und Tipps</summary><div class="help-body">
       <ul>
-        <li><b>⚙︎ Einstellungen</b> (Zahnrad oben rechts): Hier liegen „Beschwerden &amp; Faktoren verwalten“, der KI-Zugang, die Datensicherung und „Alle Daten zurücksetzen“. Ganz unten steht die Versionsnummer.</li>
+        <li><b>⚙︎ Einstellungen</b> (Zahnrad oben rechts): Hier liegen „Beschwerden &amp; Faktoren verwalten“, die Datensicherung, der KI-Zugang und „Alle Daten zurücksetzen“. Oben steht die Versionsnummer, ebenso oben in dieser Hilfe.</li>
         <li><b>Doppeltipp auf einen Tab</b> (Heute, Tagebuch, Medikamente, Extras, Allergene) springt ans Ende der Seite. Bist du schon weit unten, springt er nach ganz oben.</li>
         <li><b>Zurücktaste:</b> Sie schließt zuerst offene Fenster und führt aus anderen Tabs zu „Heute“. Auf „Heute“ erscheint ein Hinweis, die App endet erst beim zweiten Druck.</li>
         <li><b>Fehlermeldungen</b> bleiben auf dem Bildschirm, bis du sie mit OK bestätigst.</li>
@@ -756,7 +758,6 @@ body{
     </div></details>
 
     <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;padding:14px 2px 4px;">Der Ernährungs-Log ersetzt keine ärztliche Beratung.</div>
-    <div class="app-version" id="helpVersion"></div>
   </div>
 </div>
 
@@ -768,9 +769,20 @@ body{
       <div class="modal-title">Einstellungen</div>
       <button class="btn-ghost" onclick="closeSettings()">✕</button>
     </div>
+    <div class="app-version top" id="settingsVersion"></div>
     <div class="section-label" style="margin-top:4px;">Anpassen</div>
     <button class="btn btn-secondary" style="width:100%;" onclick="openSymCfg()">Beschwerden &amp; Faktoren verwalten</button>
-    <button class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="closeSettings();openHelp()">Hilfe öffnen</button>
+    <div class="section-label" id="backupSection" style="margin-top:26px;">Datensicherung</div>
+    <div id="standaloneNote" style="display:none;font-size:12px;line-height:1.5;color:var(--ink);background:rgba(224,169,55,0.16);border-radius:10px;padding:10px 12px;margin-bottom:10px;"></div>
+    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Sichert alle Mahlzeiten, Medikamente, Allergene, Vorlagen sowie deine Listen der Beschwerden und Faktoren als Datei — nützlich beim Wechsel auf ein anderes Gerät oder in eine andere Version der App.</div>
+    <div id="lastBackupInfo" style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:10px;"></div>
+    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportBackup()">📦 Daten sichern</button>
+    <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('backupFileInput').click()">📤 Sicherung wiederherstellen</button>
+    <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin:12px 0 4px;">Falls das Herunterladen oder Auswählen von Dateien auf deinem Gerät nicht klappt:</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextExport()">Als Text kopieren</button>
+      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextImport()">Aus Text einlesen</button>
+    </div>
     <div id="aiSettingsSection" style="display:none;">
       <div class="section-label" style="margin-top:26px;">KI-Zugang</div>
       <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Für Foto-Erkennung, „Nährwerte neu schätzen“ und die Analyse im Bericht. Der Schlüssel bleibt nur in diesem Browser gespeichert, nicht in der Datei und nicht in Sicherungen. Die Nutzung wird von deinem Anbieter abgerechnet.</div>
@@ -801,21 +813,9 @@ body{
       <div id="ai_status" style="font-size:12.5px;line-height:1.5;margin-top:10px;"></div>
       <div style="text-align:center;padding:6px 0 0;"><button class="link-btn" style="color:var(--bad);" onclick="clearAiKey()">Schlüssel entfernen</button></div>
     </div>
-    <div class="section-label" id="backupSection" style="margin-top:24px;">Datensicherung</div>
-    <div id="standaloneNote" style="display:none;font-size:12px;line-height:1.5;color:var(--ink);background:rgba(224,169,55,0.16);border-radius:10px;padding:10px 12px;margin-bottom:10px;"></div>
-    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Sichert alle Mahlzeiten, Medikamente, Allergene, Vorlagen sowie deine Listen der Beschwerden und Faktoren als Datei — nützlich beim Wechsel auf ein anderes Gerät oder in eine andere Version der App.</div>
-    <div id="lastBackupInfo" style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:10px;"></div>
-    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="exportBackup()">📦 Daten sichern</button>
-    <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('backupFileInput').click()">📤 Sicherung wiederherstellen</button>
-    <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.5;margin:12px 0 4px;">Falls das Herunterladen oder Auswählen von Dateien auf deinem Gerät nicht klappt:</div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextExport()">Als Text kopieren</button>
-      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="openBackupTextImport()">Aus Text einlesen</button>
-    </div>
     <div style="text-align:center;padding:22px 0 6px;">
       <button class="link-btn" onclick="confirmReset()">Alle Daten zurücksetzen</button>
     </div>
-    <div class="app-version" id="settingsVersion"></div>
   </div>
 </div>
 
@@ -2963,11 +2963,38 @@ document.getElementById('labelBarcodeInput').addEventListener('change', async (e
 document.getElementById('labelTableInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if(f) await handleTablePhoto(f); });
 
 // Bild robust dekodieren: zuerst direkt aus der Datei (spart Speicher bei großen Fotos), dann über Objekt-Adresse, zuletzt über FileReader.
-async function decodeImageFile(file){
-  if(!file || !file.size) throw new Error('Die Datei ist leer oder noch nicht auf dem Gerät gespeichert (z. B. nur in der Cloud).');
+// Dateiinhalt einmal komplett in den Arbeitsspeicher holen (Android liefert oft nur eine Verknüpfung, die kurz danach ungültig sein kann)
+// und den Typ aus den ersten Bytes bestimmen, falls der Browser keinen oder einen falschen meldet.
+function sniffImageType(buf){
+  const b = new Uint8Array(buf.slice(0, 16));
+  const ascii = (from, to) => String.fromCharCode(...b.slice(from, to));
+  if(b[0] === 0xFF && b[1] === 0xD8) return 'image/jpeg';
+  if(b[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
+  if(ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  if(ascii(0, 3) === 'GIF') return 'image/gif';
+  if(ascii(4, 8) === 'ftyp'){ const brand = ascii(8, 12); return /avif|avis/.test(brand) ? 'image/avif' : 'image/heic'; }
+  if(ascii(0, 2) === 'BM') return 'image/bmp';
+  return '';
+}
+async function readFileStable(file){
+  let lastErr = null;
+  for(let attempt = 0; attempt < 4; attempt++){
+    if(attempt) await sleep(250 * attempt * attempt);   // 250, 1000, 2250 ms
+    try{
+      const buf = file.arrayBuffer ? await file.arrayBuffer() : await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('read')); r.readAsArrayBuffer(file); });
+      if(buf && buf.byteLength){
+        const type = sniffImageType(buf) || file.type || 'image/jpeg';
+        return { blob: new Blob([buf], { type }), type };
+      }
+      lastErr = new Error('empty');
+    }catch(e){ lastErr = e; }
+  }
+  throw new Error('Die Datei konnte nicht gelesen werden. Sie ist leer, wird noch heruntergeladen (z. B. aus der Cloud) oder ist gerade nicht erreichbar. Bitte kurz warten und noch einmal wählen.');
+}
+async function decodeBlobOnce(blob){
   if(typeof createImageBitmap === 'function'){
-    try{ return await createImageBitmap(file, { imageOrientation:'from-image' }); }catch(e){}
-    try{ return await createImageBitmap(file); }catch(e){}
+    try{ return await createImageBitmap(blob, { imageOrientation:'from-image' }); }catch(e){}
+    try{ return await createImageBitmap(blob); }catch(e){}
   }
   const viaImg = (url, revoke) => new Promise((resolve, reject) => {
     const img = new Image();
@@ -2975,14 +3002,24 @@ async function decodeImageFile(file){
     img.onerror = () => { if(revoke) URL.revokeObjectURL(url); reject(new Error('decode')); };
     img.src = url;
   });
-  try{ return await viaImg(URL.createObjectURL(file), true); }catch(e){}
+  try{ return await viaImg(URL.createObjectURL(blob), true); }catch(e){}
   try{
-    const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('read')); r.readAsDataURL(file); });
+    const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('read')); r.readAsDataURL(blob); });
     return await viaImg(url, false);
   }catch(e){}
-  const t = String(file.type || file.name || '').toLowerCase();
-  if(/hei[cf]|avif/.test(t)) throw new Error('Das Bildformat (' + (/avif/.test(t) ? 'AVIF' : 'HEIC/HEIF') + ') kann dieser Browser nicht lesen. Bitte das Foto als JPEG oder PNG speichern oder ein anderes wählen.');
-  throw new Error('Das Bild konnte nicht gelesen werden (Format nicht unterstützt oder Datei beschädigt).');
+  return null;
+}
+async function decodeImageFile(file){
+  if(!file) throw new Error('Keine Datei erhalten.');
+  const { blob, type } = await readFileStable(file);
+  // Dekodieren kann bei knappem Speicher einmal scheitern und kurz darauf klappen: bis zu 3 Versuche
+  for(let attempt = 0; attempt < 3; attempt++){
+    if(attempt) await sleep(400 * attempt);
+    const img = await decodeBlobOnce(blob);
+    if(img) return img;
+  }
+  if(/hei[cf]|avif/.test(type)) throw new Error('Das Bildformat (' + (/avif/.test(type) ? 'AVIF' : 'HEIC/HEIF') + ') kann dieser Browser nicht lesen. Bitte das Foto als JPEG oder PNG speichern oder ein anderes wählen.');
+  throw new Error('Das Bild konnte auch nach mehreren Versuchen nicht geöffnet werden (' + (type || 'unbekanntes Format') + ', ' + Math.round(blob.size / 1024) + ' KB). Bitte noch einmal wählen. Hilft das nicht, das Foto als JPEG speichern oder ein anderes nehmen.');
 }
 function drawResizedDataUrl(src, maxDim, quality){
   const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
@@ -2994,7 +3031,14 @@ function drawResizedDataUrl(src, maxDim, quality){
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);   // PNG mit Transparenz sonst schwarz
   ctx.drawImage(src, 0, 0, w, h);
-  return canvas.toDataURL('image/jpeg', quality);
+  let out = canvas.toDataURL('image/jpeg', quality);
+  if(!out || out.length < 100 || out.indexOf('data:image/jpeg') !== 0){   // Browser liefert bei Speichermangel „data:,“
+    canvas.width = Math.max(1, Math.round(w / 2)); canvas.height = Math.max(1, Math.round(h / 2));
+    const c2 = canvas.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.drawImage(src, 0, 0, canvas.width, canvas.height);
+    out = canvas.toDataURL('image/jpeg', quality);
+    if(!out || out.indexOf('data:image/jpeg') !== 0) throw new Error('Das Bild konnte nicht verkleinert werden (zu wenig Speicher). Bitte die App kurz neu starten oder ein kleineres Foto wählen.');
+  }
+  return out;
 }
 // akzeptiert eine Datei oder ein bereits dekodiertes Bild
 async function fileToResizedDataUrl(fileOrSrc, maxDim, quality){
@@ -5319,8 +5363,8 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.0';
-const APP_BUILD = '20261218-0856';
+const APP_VERSION = '1.1';
+const APP_BUILD = '20261219-1321';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
