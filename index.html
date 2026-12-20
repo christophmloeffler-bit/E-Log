@@ -2010,7 +2010,8 @@ function buildMedsChecklistHtml(dayKey, data){
       html += `<div style="font-size:12.5px;color:var(--ink-muted);padding:2px 0 4px;">Wird erfasst, sobald an diesem Tag eine Mahlzeit erfasst wird.</div>`;
     } else {
       data.meals.forEach(meal=>{
-        const entries = (meal.meds||[]).filter(e => linked.some(m=>m.id===e.medId));
+        // Alle bei der Mahlzeit gespeicherten Einnahmen zeigen – auch von Medikamenten, die es inzwischen nicht mehr (oder unter neuer Kennung) gibt
+        const entries = (meal.meds||[]);
         entries.forEach(e=>{
           html += `
             <div class="med-row" style="cursor:pointer;" onclick="openMealDetail('${dayKey}','${meal.id}')">
@@ -5410,8 +5411,8 @@ async function runDiagnose(){
 }
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.7';
-const APP_BUILD = '20261220-1926';
+const APP_VERSION = '1.8';
+const APP_BUILD = '20261220-2132';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
