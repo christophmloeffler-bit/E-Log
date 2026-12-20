@@ -684,7 +684,7 @@ body{
     <details class="help-sec" data-views="meds"><summary>Medikamente</summary><div class="help-body">
       <p>Im Tab <b>Medikamente</b> legst du an, was du nimmst. Es gibt drei Arten:</p>
       <ul>
-        <li><b>Mahlzeiten:</b> Das Medikament gehört zum Essen und wird bei der Mahlzeit abgehakt. Die Dosis kann fest sein oder jedes Mal wechseln (1, 2 oder 3).</li>
+        <li><b>Mahlzeiten:</b> Das Medikament gehört zum Essen und wird bei der Mahlzeit abgehakt. Die Dosis kann fest sein oder jedes Mal wechseln (1 bis 5 Stück).</li>
         <li><b>Feste Zeiten:</b> morgens, mittags oder abends, jeweils mit eigener Dosis. Du hakst sie auf „Heute“ ab.</li>
         <li><b>Bei Bedarf:</b> Du kannst sie mehrmals am Tag mit Uhrzeit eintragen. Zuletzt benutzte stehen oben.</li>
       </ul>
@@ -3995,7 +3995,7 @@ function renderMealMedsRows(){
       <div class="med-info">
         <div class="med-name">${escapeHtml(e.name)}</div>
         ${e.variableDose ? `<div class="dose-btns">
-          ${['1','2','3'].map(v => `<button type="button" class="dose-btn ${e.dose===v?'selected':''}" onclick="updateMealMedDose(${i}, '${v}')">${v}</button>`).join('')}
+          ${['1','2','3','4','5'].map(v => `<button type="button" class="dose-btn ${e.dose===v?'selected':''}" onclick="updateMealMedDose(${i}, '${v}')">${v}</button>`).join('')}
         </div>` : `<div class="med-meta">${escapeHtml(e.dose||'')}</div>`}
       </div>
     </div>
@@ -4268,7 +4268,7 @@ function renderMealMedsEditRows(){
       <div class="med-info">
         <div class="med-name">${escapeHtml(e.name)}</div>
         ${e.variableDose ? `<div class="dose-btns">
-          ${['1','2','3'].map(v => `<button type="button" class="dose-btn ${e.dose===v?'selected':''}" onclick="updateMealMedEditDose(${i}, '${v}')">${v}</button>`).join('')}
+          ${['1','2','3','4','5'].map(v => `<button type="button" class="dose-btn ${e.dose===v?'selected':''}" onclick="updateMealMedEditDose(${i}, '${v}')">${v}</button>`).join('')}
         </div>` : `<div class="med-meta">${escapeHtml(e.dose||'')}</div>`}
       </div>
     </div>
@@ -5363,8 +5363,8 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.1';
-const APP_BUILD = '20261219-1321';
+const APP_VERSION = '1.2';
+const APP_BUILD = '20261220-1000';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
