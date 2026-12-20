@@ -3986,7 +3986,7 @@ function renderMealMedsStep(){
       <div class="modal-title">Medikamente zu dieser Mahlzeit</div>
       <button class="btn-ghost" onclick="closeMealModal()">✕</button>
     </div>
-    <div style="font-size:13px;color:var(--ink-muted);margin-bottom:14px;">Standardmäßig nicht angehakt — so bleibt sichtbar, wenn du eine Einnahme vergessen hast.</div>
+    <div style="font-size:13px;color:var(--ink-muted);margin-bottom:14px;">Standardmäßig nicht angehakt — so bleibt sichtbar, wenn du eine Einnahme vergessen hast. (${pendingMealMeds.length === 1 ? '1 Medikament' : pendingMealMeds.length + ' Medikamente'} zu den Mahlzeiten hinterlegt)</div>
     <div id="mealMedsRows"></div>
     <button class="btn btn-primary" style="margin-top:6px;" onclick="saveMeal()">Speichern</button>
   `;
@@ -4452,7 +4452,7 @@ function openMedModal(medId){
       <div class="med-row" style="padding:10px 12px;margin-bottom:12px;">
         <div class="med-info">
           <div class="med-name" style="font-size:13.5px;">Dosierung wechselt jedes Mal</div>
-          <div class="med-meta">Du gibst die Dosis dann bei jeder Mahlzeit einzeln ein (1/2/3).</div>
+          <div class="med-meta">Du gibst die Dosis dann bei jeder Mahlzeit einzeln ein (1 bis 5).</div>
         </div>
         <div class="med-check ${variableDose?'done':''}" id="m_variableDoseCheck" onclick="toggleMedFormVariableDose()">
           ${variableDose ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13L10 18L19 7" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
@@ -4526,9 +4526,12 @@ async function saveMed(medId){
   closeMedModal();
   renderMedsManage();
   renderTodayMeds();
-  showToast('Gespeichert');
+  showToast(mealLinked ? 'Gespeichert — wird bei Mahlzeiten abgefragt' : asNeeded ? 'Gespeichert — Einnahme bei Bedarf' : 'Gespeichert — feste Einnahmezeiten');
 }
 async function deleteMed(medId){
+  const m = MEDS.find(x => x.id === medId);
+  const ok = await customConfirm(`Medikament „${m ? m.name : ''}“ wirklich löschen? Bereits erfasste Einnahmen in alten Einträgen bleiben erhalten.`, 'Löschen');
+  if(!ok) return;
   MEDS = MEDS.filter(m=>m.id!==medId);
   await storSet('meds', JSON.stringify(MEDS), false);
   closeMedModal();
@@ -5370,8 +5373,8 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.4';
-const APP_BUILD = '20261220-1210';
+const APP_VERSION = '1.6';
+const APP_BUILD = '20261220-1915';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
