@@ -88,8 +88,8 @@ body{
 .ribbon-card{
   background:var(--surface);
   border-radius:var(--radius);
-  padding:18px 16px 14px;
-  margin-bottom:16px;
+  padding:13px 12px 8px;
+  margin-bottom:12px;
   box-shadow:0 1px 2px rgba(28,43,38,0.05);
 }
 .ribbon-title{
@@ -98,7 +98,7 @@ body{
   letter-spacing:0.08em;
   color:var(--ink-muted);
   font-weight:600;
-  margin-bottom:12px;
+  margin-bottom:6px;
 }
 .ribbon-track{
   position:relative;
@@ -106,7 +106,7 @@ body{
   align-items:center;
   gap:0;
   overflow-x:auto;
-  padding:6px 2px 10px;
+  padding:4px 2px 6px;
   scrollbar-width:none;
 }
 .ribbon-track::-webkit-scrollbar{display:none;}
@@ -120,9 +120,9 @@ body{
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:6px;
+  gap:4px;
   position:relative;
-  padding:0 12px;
+  padding:0 6px;
   cursor:pointer;
   border:none;
   background:none;
@@ -132,7 +132,7 @@ body{
   position:absolute;
   top:19px;
   left:calc(50% + 19px);
-  width:24px;
+  width:12px;
   height:2px;
   background:var(--line);
 }
@@ -167,7 +167,7 @@ body{
 .ribbon-badge-med.missed{background:var(--surface);box-shadow:0 0 0 1.5px var(--bad);}
 .ribbon-time{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-muted);}
 /* Stats */
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
 .stat-card{
   background:var(--surface);
   border-radius:12px;
@@ -413,6 +413,7 @@ body{
 .rescale-btn{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--primary);border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}
 .rescale-btn:active{background:#E6EEEA;}
 .help-btn{position:absolute;right:20px;top:20px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--primary);font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
+.secret-input{-webkit-text-security:disc;text-security:disc;}
 .gear-btn{right:62px;font-size:19px;}
 .app-version.top{text-align:left;padding:0 0 10px;margin-top:-6px;}
 .app-version{text-align:center;font-size:11.5px;color:var(--ink-muted);padding:16px 0 4px;}
@@ -792,7 +793,7 @@ body{
           <option value="openrouter">OpenRouter (eigener Schlüssel)</option>
         </select>
       </div>
-      <div class="field"><label for="ai_key" id="ai_key_label">API-Schlüssel</label><input id="ai_key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="ai_key" id="ai_key_label">API-Schlüssel</label><input id="ai_key" class="secret-input" type="text" name="ki-schluessel" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"></div>
       <div class="field"><label>Modelle (Reihenfolge = Priorität)</label>
         <div id="ai_models_box"></div>
         <datalist id="ai_model_list"></datalist>
@@ -1817,6 +1818,12 @@ window.addEventListener('error', e => reportGlobalError(e && e.message));
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; reportGlobalError(r && (r.message || String(r))); });
 
 /* ---------- Today rendering ---------- */
+function goToTodayMeds(){
+  if(!document.getElementById('view-today').classList.contains('active')) switchView('today');
+  const list = document.getElementById('todayMedsList'); if(!list) return;
+  const target = list.previousElementSibling || list;
+  setTimeout(() => { try{ target.scrollIntoView({ behavior:'smooth', block:'start' }); }catch(e){ window.scrollTo(0, target.offsetTop); } }, 60);
+}
 function ribbonEvents(){
   const events = [];
   TODAY_DATA.meals.forEach(m => events.push({type:'meal', time:m.time, data:m}));
@@ -1874,7 +1881,7 @@ function renderToday(){
           <span class="ribbon-time">${ev.time||''}</span>
         </button>`;
       } else {
-        return `<button class="ribbon-node" onclick="switchView('meds')">
+        return `<button class="ribbon-node" onclick="goToTodayMeds()">
           <span class="ribbon-dot ribbon-dot-wrap"><span class="ribbon-dot-circle">💊</span></span>
           <span class="ribbon-time">${ev.time||''}</span>
         </button>`;
@@ -5363,8 +5370,8 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.2';
-const APP_BUILD = '20261220-1000';
+const APP_VERSION = '1.4';
+const APP_BUILD = '20261220-1210';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
