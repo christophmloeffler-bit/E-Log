@@ -814,6 +814,10 @@ body{
       <div id="ai_status" style="font-size:12.5px;line-height:1.5;margin-top:10px;"></div>
       <div style="text-align:center;padding:6px 0 0;"><button class="link-btn" style="color:var(--bad);" onclick="clearAiKey()">Schlüssel entfernen</button></div>
     </div>
+    <div class="section-label" style="margin-top:26px;">Diagnose</div>
+    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Zeigt, was wirklich gespeichert ist (Medikamente, Speicherart). Nützlich, wenn etwas fehlt. Es werden keine Fotos und keine Schlüssel angezeigt.</div>
+    <button class="btn btn-secondary" style="width:100%;" onclick="runDiagnose()">🩺 Diagnose anzeigen</button>
+    <textarea id="diagOut" class="fnote" rows="9" readonly style="display:none;font-family:'JetBrains Mono',monospace;font-size:11.5px;" onclick="this.select()"></textarea>
     <div style="text-align:center;padding:22px 0 6px;">
       <button class="link-btn" onclick="confirmReset()">Alle Daten zurücksetzen</button>
     </div>
@@ -4522,7 +4526,12 @@ async function saveMed(medId){
   } else {
     MEDS.push({ id: crypto.randomUUID(), name, dosage, slots, slotDosages, mealLinked, variableDose, asNeeded });
   }
-  await storSet('meds', JSON.stringify(MEDS), false);
+  const savedOk = await storSet('meds', JSON.stringify(MEDS), false);
+  let verified = savedOk;
+  if(savedOk){
+    try{ const chk = await storGetChecked('meds', null); verified = chk.status === 'ok' && JSON.parse(chk.value).length === MEDS.length; }catch(e){ verified = false; }
+  }
+  if(!verified) showError('Das Medikament konnte nicht dauerhaft gespeichert werden. Bitte jetzt in den Einstellungen „Diagnose anzeigen“ antippen und das Ergebnis weitergeben.');
   closeMedModal();
   renderMedsManage();
   renderTodayMeds();
@@ -5372,9 +5381,37 @@ document.addEventListener('input', e => {
   if(m) rememberRefAmount(m[1]);
 });
 
+/* ---------- Diagnose ---------- */
+async function runDiagnose(){
+  const out = document.getElementById('diagOut'); out.style.display = 'block'; out.value = 'Prüfe …';
+  const L = [];
+  L.push(versionText());
+  L.push('Speicher: ' + (window.storage ? (window.storage.__volatile ? 'NUR ARBEITSSPEICHER (geht beim Schließen verloren!)' : window.storage.__standalone ? 'IndexedDB (App-eigen)' : 'Claude-Umgebung') : 'keiner'));
+  try{ if(navigator.storage && navigator.storage.persisted) L.push('Dauerhaft geschützt: ' + (await navigator.storage.persisted() ? 'ja' : 'nein')); }catch(e){}
+  try{ if(navigator.storage && navigator.storage.estimate){ const e = await navigator.storage.estimate(); L.push('Belegt: ' + Math.round((e.usage||0)/1024/1024*10)/10 + ' MB von ' + Math.round((e.quota||0)/1024/1024) + ' MB'); } }catch(e){}
+  L.push('Gesperrte Daten (Überschreibschutz): ' + (CRITICAL_FAILED.size ? [...CRITICAL_FAILED].join(', ') : 'keine'));
+  L.push('');
+  L.push('Medikamente im Arbeitsspeicher: ' + MEDS.length);
+  MEDS.forEach((m, i) => L.push(`  ${i+1}. ${m.name} | Art: ${m.mealLinked ? 'Mahlzeiten' : m.asNeeded ? 'Bei Bedarf' : 'Feste Zeiten'}${m.variableDose ? ' (wechselnde Dosis)' : ''} | Dosis: ${m.dosage || '-'} | id ${String(m.id).slice(0,8)}`));
+  try{
+    const r = await storGetChecked('meds', null);
+    if(r.status === 'ok'){
+      const arr = JSON.parse(r.value);
+      L.push('Medikamente im Speicher: ' + arr.length + (arr.length === MEDS.length ? '' : '  <-- ABWEICHUNG'));
+      arr.forEach((m, i) => L.push(`  ${i+1}. ${m.name} | ${m.mealLinked ? 'Mahlzeiten' : m.asNeeded ? 'Bei Bedarf' : 'Feste Zeiten'} | id ${String(m.id).slice(0,8)}`));
+    } else L.push('Medikamente im Speicher: ' + r.status);
+  }catch(e){ L.push('Medikamente im Speicher: Fehler ' + e.message); }
+  const keys = await listKeys('');
+  L.push('');
+  L.push('Gespeicherte Schlüssel: ' + (keys ? keys.length + ' (Tage: ' + keys.filter(k => k.startsWith('day:')).length + ', Fotos: ' + keys.filter(k => k.startsWith('photo:')).length + ')' : 'unbekannt'));
+  L.push('Browser: ' + navigator.userAgent);
+  out.value = L.join('\n');
+  try{ await navigator.clipboard.writeText(out.value); showToast('Diagnose in die Zwischenablage kopiert.'); }catch(e){ out.select(); }
+}
+
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.6';
-const APP_BUILD = '20261220-1915';
+const APP_VERSION = '1.7';
+const APP_BUILD = '20261220-1926';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
