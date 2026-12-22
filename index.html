@@ -652,6 +652,7 @@ body{
 
     <details class="help-sec" data-views="drinks"><summary>Getränke, Snacks und Vorlagen</summary><div class="help-body">
       <p>Der blaue Knopf erfasst Getränke, der lila Knopf Snacks. Was du oft nimmst, legst du im Tab <b>Extras</b> als Vorlage an. Danach erfasst du es mit einem Tipp, inklusive Menge und Nährwerten. Zuletzt benutzte Vorlagen stehen oben.</p>
+      <p><b>Nacherfassen:</b> Hast du im Tagebuch einen früheren Tag geöffnet, steht über der Schnellauswahl ein Feld für die Uhrzeit. Trage sie ein, bevor du die Vorlage antippst. Für den heutigen Tag gilt weiter die aktuelle Uhrzeit.</p>
       <p><b>Menge ändern:</b> Neben dem Mengenfeld steht „⚖️ Umrechnen“. Trägst du eine andere Menge ein und tippst darauf, werden Kalorien, Eiweiß, Kohlenhydrate und Fett im gleichen Verhältnis angepasst (rein rechnerisch, ohne KI). Das geht in den Vorlagen, beim Erfassen und beim Bearbeiten eines Eintrags. Bei „Stück“-Angaben gilt dasselbe, zum Beispiel von 1 auf 2 Stück.</p>
       <p>Die Flüssigkeit pro Tag siehst du im Tagebuch. Getränke und Snacks zählen zu den Tagessummen.</p>
       <p><b>Vom Etikett übernehmen</b> (in der Vorlage und beim Erfassen):</p>
@@ -2455,6 +2456,17 @@ function sortByLastUsed(list, kind){
   const u = USAGE[kind] || {};
   return list.slice().sort((a,b) => (u[b.id]||0) - (u[a.id]||0));
 }
+// Beim Nacherfassen (anderer Tag als heute) fragt die Schnellauswahl die Uhrzeit ab; heute gilt weiter „jetzt“.
+function quickTimeHtml(ctxDay){
+  if(ctxDay === todayKey()) return '';
+  return `<div class="field" style="margin-bottom:12px;"><label>Uhrzeit für die Schnellauswahl (${niceDateShort(ctxDay)})</label><input id="qk_time" type="time" value=""></div>`;
+}
+function quickTimeValue(){
+  const el = document.getElementById('qk_time');
+  if(!el) return timeNow();
+  if(!el.value){ showToast('Bitte zuerst die Uhrzeit eintragen.'); el.focus(); return null; }
+  return el.value;
+}
 function openDrinkModal(){
   const sorted = sortByLastUsed(DRINK_PRESETS, 'drink');
   quickLogDay = contextDay();
@@ -2469,6 +2481,7 @@ function openDrinkModal(){
     ${contextNoteHtml(ctxDay)}
     ${sorted.length ? `
       <div class="section-label" style="margin-top:0;">Schnellauswahl — antippen zum sofortigen Erfassen</div>
+      ${quickTimeHtml(ctxDay)}
       <div class="chip-row" style="margin-bottom:18px;">
         ${sorted.map(p => `<span class="chip-common" style="padding:8px 13px;border-radius:20px;font-size:13px;display:inline-block;cursor:pointer;" onclick="quickLogDrink('${p.id}')">🥤 ${escapeHtml(p.name)}${p.volume_ml ? ' · '+p.volume_ml+'ml' : ''}</span>`).join('')}
       </div>
@@ -2505,8 +2518,10 @@ async function quickLogDrink(presetId){
   const preset = DRINK_PRESETS.find(p=>p.id===presetId);
   if(!preset) return;
   const day = quickLogDay || todayKey();
+  const qtime = quickTimeValue();
+  if(qtime === null) return;
   const entry = {
-    id: crypto.randomUUID(), time: timeNow(), presetId: preset.id,
+    id: crypto.randomUUID(), time: qtime, presetId: preset.id,
     name: preset.name, volume_ml: preset.volume_ml,
     kalorien: preset.kalorien, eiweiss_g: preset.eiweiss_g, kohlenhydrate_g: preset.kohlenhydrate_g, fett_g: preset.fett_g
   };
@@ -2742,6 +2757,7 @@ function openSnackModal(){
     ${contextNoteHtml(ctxDay)}
     ${sorted.length ? `
       <div class="section-label" style="margin-top:0;">Schnellauswahl — antippen zum sofortigen Erfassen</div>
+      ${quickTimeHtml(ctxDay)}
       <div class="chip-row" style="margin-bottom:18px;">
         ${sorted.map(p => `<span class="chip-common" style="padding:8px 13px;border-radius:20px;font-size:13px;display:inline-block;cursor:pointer;" onclick="quickLogSnack('${p.id}')">🍪 ${escapeHtml(p.name)}${p.portion ? ' · '+escapeHtml(p.portion) : ''}</span>`).join('')}
       </div>
@@ -2777,8 +2793,10 @@ async function quickLogSnack(presetId){
   const preset = SNACK_PRESETS.find(p=>p.id===presetId);
   if(!preset) return;
   const day = quickLogDay || todayKey();
+  const qtime = quickTimeValue();
+  if(qtime === null) return;
   const entry = {
-    id: crypto.randomUUID(), time: timeNow(), presetId: preset.id,
+    id: crypto.randomUUID(), time: qtime, presetId: preset.id,
     name: preset.name, portion: preset.portion,
     kalorien: preset.kalorien, eiweiss_g: preset.eiweiss_g, kohlenhydrate_g: preset.kohlenhydrate_g, fett_g: preset.fett_g
   };
@@ -5411,8 +5429,8 @@ async function runDiagnose(){
 }
 
 /* ---------- Version & Einstellungen ---------- */
-const APP_VERSION = '1.8';
-const APP_BUILD = '20261220-2132';
+const APP_VERSION = '1.9';
+const APP_BUILD = '20261222-0920';
 function versionText(){ return 'Ernährungs-Log · Version ' + APP_VERSION + ' (Stand ' + APP_BUILD.replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/, '$3.$2.$1 $4:$5') + ')'; }
 function openSettings(){
   document.getElementById('settingsVersion').textContent = versionText();
